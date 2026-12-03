@@ -27,7 +27,7 @@ var partner_steps := 0.0
 var trail: Array[Vector2] = []
 
 func _ready() -> void:
-	for id in ["station", "horizon", "mine", "industry", "monitor", "truck"]:
+	for id in ["skyline", "cabinet", "station", "horizon", "mine", "industry", "monitor", "truck"]:
 		var path := "res://assets/yard_local/%s.png" % id
 		if ResourceLoader.exists(path):
 			art[id] = load(path)
@@ -116,9 +116,18 @@ func finish(won: bool) -> void:
 func _draw() -> void:
 	draw_rect(Rect2(0, 0, 640, 360), Color("#151a32"))
 	var drift := (pilot.x - pilot.y) * 0.8
+	for band in 32:
+		var sky := Color("#202442").lerp(Color("#ae7187"), float(band)/31)
+		draw_rect(Rect2(0, 32+band*5, 640, 5), sky)
+	draw_circle(Vector2(496, 90), 23, Color("#d99f94"))
 	if art.has("horizon"):
-		draw_texture_rect(art.horizon, Rect2(-12-drift, 42, 665, 110), false, Color("#837bad"))
-	draw_texture_rect(art.get("station", NIGHT), Rect2(-26-drift*2, 24, 692, 216), false, Color("#7785bd"))
+		draw_texture_rect(art.horizon, Rect2(-12-drift, 95, 665, 80), false, Color("#837bad"))
+	if art.has("skyline"):
+		draw_texture_rect(art.skyline, Rect2(-18-drift,64,672,126),false,Color("#b8adca"))
+	draw_texture_rect(art.get("station", NIGHT), Rect2(-26-drift*2, 78, 692, 113), false, Color("#aab0d5"))
+	for i in 70:
+		var sheen := Vector2(fposmod(i*53.3+time*(1+i%4),640),191+i*79%165)
+		draw_line(sheen,sheen+Vector2(3+i%12,0),Color("#6f82982d"))
 	draw_rect(Rect2(0, 50, 640, 310), Color("#15213955"))
 	for depth in 17:
 		for x in 9:
@@ -155,14 +164,22 @@ func draw_tile(cell: Vector2i) -> void:
 	var diamond := PackedVector2Array([p-Vector2(0,11), p+Vector2(24,0), p+Vector2(0,11), p-Vector2(24,0)])
 	if cell.x == 4 and not walkable(cell):
 		return
-	var lip := Vector2(0, 8)
+	var lip := Vector2(0, 13)
 	draw_colored_polygon(PackedVector2Array([diamond[1],diamond[2],diamond[3],diamond[3]+lip,diamond[2]+lip,diamond[1]+lip]),Color("#192236"))
 	var tint := Color("#4c6478") if (cell.x + cell.y) % 2 == 0 else Color("#435b72")
 	if cell.x == 4: tint = Color("#69b9b7")
 	if cell.x == 6: tint = Color("#a68b6e")
 	var texture: Texture2D = art.get("mine" if cell.x < 4 else "industry", STEEL)
-	draw_polygon(diamond, PackedColorArray([tint]), PackedVector2Array([Vector2.ZERO,Vector2(.16,0),Vector2(.16,.24),Vector2(0,.24)]),texture)
-	draw_line(diamond[3],diamond[2],Color("#6c849455"))
+	draw_colored_polygon(diamond,tint.darkened(.22))
+	var overlay := Color(0.77,0.85,0.93,0.32)
+	draw_polygon(diamond, PackedColorArray([overlay]), PackedVector2Array([Vector2.ZERO,Vector2(.16,0),Vector2(.16,.24),Vector2(0,.24)]),texture)
+	draw_line(diamond[3],diamond[2],Color("#a8c2ca66"))
+	if cell.y == 8 or cell.x == 8 or cell.x == 3:
+		draw_rect(Rect2(diamond[2]+Vector2(-2,5),Vector2(4,2)),Color("#eeb585"))
+	if cell in [Vector2i(0,2),Vector2i(0,5),Vector2i(5,0),Vector2i(8,0)]:
+		var post := p - Vector2(0,24)
+		draw_line(p,post,Color("#233240"),3)
+		draw_line(post,post+Vector2(6,0),Color("#e8bc98"),2)
 	if cell.x in [4,6]:
 		draw_line(diamond[3]+Vector2(4,0),diamond[0]+Vector2(0,2),tint,2)
 
@@ -177,6 +194,8 @@ func draw_person(sheet: Texture2D, foot: Vector2, row: int, pace: float, tint: C
 
 func draw_monitor(p: Vector2) -> void:
 	draw_rect(Rect2(p.x-4,p.y-12,6,12),Color("#202c40"))
+	if art.has("cabinet"):
+		draw_texture_rect(art.cabinet,Rect2(p.x-13,p.y-13,24,14),false,Color("#a1a9c4"))
 	if art.has("monitor"):
 		draw_texture_rect_region(art.monitor,Rect2(p.x-12,p.y-24,24,18),Rect2(int(time*5)%19*64,0,64,48),Color("#9ddbc9"))
 	else:

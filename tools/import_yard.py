@@ -18,6 +18,8 @@ FILES = {
     "Platformer.zip": {"Platformer/PurpleMountains.png": "horizon"},
     "Power-Station-Free-Tileset-Pixel-Art.zip": {
         "2 Background/Night/3.png": "station",
+        "2 Background/Night/2.png": "skyline",
+        "3 Objects/2 Decoration/13.png": "cabinet",
     },
     "truck asset.rar": {"truck asset/dump truck/dump truck.png": "truck"},
 }
