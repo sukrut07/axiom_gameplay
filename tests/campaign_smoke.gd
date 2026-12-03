@@ -1,0 +1,200 @@
+extends Node
+var failures: Array[String] = []
+var app
+var capture := false
+
+func check(ok: bool, what: String) -> void:
+	if not ok:
+		failures.append(what)
+		push_error(what)
+
+func snap(name_tag: String) -> void:
+	if capture:
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(OS.get_environment("AXIOM_SCREENSHOTS").path_join(name_tag+".png"))
+
+func _ready() -> void:
+	if "--test-profile" not in OS.get_cmdline_user_args():
+		push_error("Run with -- --test-profile to isolate campaign saves")
+		get_tree().quit(2)
+		return
+	process_mode=Node.PROCESS_MODE_ALWAYS
+	run.call_deferred()
+
+func run() -> void:
+	capture=not OS.get_environment("AXIOM_SCREENSHOTS").is_empty() and DisplayServer.get_name()!="headless"
+	Profile.new_run()
+	app=preload("res://scenes/main.tscn").instantiate()
+	add_child(app)
+	app.title()
+	await snap("title")
+	await operations_checks()
+	await opening_walkthrough()
+	Profile.new_run()
+	app.world_map()
+	await snap("map")
+	app.subjects(false)
+	for i in 5: app.preview_subject(i)
+	app.research()
+	app.settings()
+	app.change_tab(1)
+	app.credits("title")
+	app.licenses_page()
+	for id in range(1,65):
+		app.enter_level(id)
+		await get_tree().physics_frame
+		var room: Chamber=app.world
+		check(room.level_id==id,"Wrong room %d"%id)
+		check(not room.armed,"Exit initially open %d"%id)
+		if id in [1,21]: await snap("chamber-%02d"%id)
+		if id==1:
+			var initial:=room.player.position
+			Input.action_press("right")
+			for frame in 35: await get_tree().physics_frame
+			Input.action_release("right")
+			check(room.player.position.x>initial.x+35,"Movement blocked at spawn")
+			Input.action_press("jump")
+			await get_tree().physics_frame
+			await get_tree().physics_frame
+			Input.action_release("jump")
+			check(room.player.velocity.y<0,"Ground jump failed")
+			app.pause_menu()
+			check(get_tree().paused,"Pause did not suspend gameplay")
+			app.show_hud()
+			app.compiler()
+			check(app.mode=="compiler","Compiler inaccessible")
+			app.show_hud()
+		if room.trial in ["swim","flight"]:
+			room.player.position=Vector2(688,130)
+			room.player.velocity=Vector2.ZERO
+			Input.action_press("up")
+			for frame in 12: await get_tree().physics_frame
+			Input.action_release("up")
+			check(room.player.position.y<129,"Vertical steering failed at %d"%id)
+		if room.trial=="timer":
+			room.seconds_left=.005
+			room.update_trial(.01)
+			check(room.player.dead and not room.finished,"Timeout did not fail the trial")
+			for frame in 46: await get_tree().physics_frame
+			check(not room.player.dead,"Timeout did not restore checkpoint")
+		for relay in room.relays:
+			room.player.position=relay.position+Vector2(0,14 if relay.position.y<80 else -15)
+			match relay.kind:
+				"invert","ceiling","carry": room.cast("Gravity flip") if room.player.gravity.y>=0 else room.player.set_gravity(Vector2.UP)
+				"pull","link","push":
+					room.player.position.x=relay.position.x+(-122 if relay.kind=="push" else 8)
+					for tick in 140:
+						relay.field(relay.kind=="push",1./60)
+						relay._physics_process(1./60)
+						if relay.active: break
+				"mass": room.cast("Heavy cargo")
+				"freeze": room.cast("Freeze")
+				"rewind": room.cast("Rewind")
+				"phase": room.cast("Phase shift")
+			if relay.kind=="patrol":
+				for e in room.enemies:
+					if is_instance_valid(e) and e.position.distance_to(relay.position)<125: e.take_hit(99,Vector2.RIGHT)
+			if not relay.active: relay.interact(room.nearby_clear(relay))
+			check(relay.active,"Puzzle incomplete at %d: %s"%[id,relay.kind])
+		for waypoint in room.trial_points:
+			room.player.position=waypoint
+			room.update_trial(1./60)
+		if id%8==0:
+			check(not room.armed,"Guardian gate open early %d"%id)
+			for e in room.enemies:
+				if e.boss: e.take_hit(e.maximum,Vector2.RIGHT)
+		check(room.armed,"Extraction locked %d"%id)
+		if id==7:
+			room.checkpoint_x=904
+			room.store_checkpoint()
+			var initial_seed:=room.seed_value
+			app.retry()
+			room=app.world
+			check(room.armed and room.checkpoint_x==904 and room.seed_value==initial_seed,"Checkpoint restore failed")
+		room.player.position=room.portal.position+room.portal.size*.5
+		room.use()
+		check(Profile.completed.has(str(id)),"Result missing %d"%id)
+		if id==64:
+			check(app.mode=="ending","No final choice")
+			app.choose_ending(1)
+			check(Profile.endings.has(1),"Ending didn't persist")
+			app.results()
+		check(app.mode=="results","Missing results %d"%id)
+		await get_tree().process_frame
+	check(Profile.points==192,"Incorrect first-clear rewards")
+	check(Profile.can_select(4),"Original subject remained locked")
+	app.world_map()
+	app.records()
+	if "--soak" in OS.get_cmdline_user_args():
+		for cycle in 30:
+			app.enter_level(1+(cycle*13)%64)
+			for tick in 3600: await get_tree().physics_frame
+			check(is_instance_valid(app.world.player),"Player missing during soak")
+		print("Completed 108000 physics ticks across 30 chamber loads")
+	app.dispose_world()
+	print("AXIOM CAMPAIGN SMOKE: 64 chambers, ",failures.size()," failures")
+	await Sound.finish_audio()
+	get_tree().quit(0 if failures.is_empty() else 1)
+
+func opening_walkthrough() -> void:
+	app.enter_level(1)
+	var room: Chamber=app.world
+	var jumped:=false
+	var restored_floor:=false
+	for tick in 2400:
+		if app.mode=="results": break
+		var actor:=room.player
+		var x:=actor.position.x
+		Input.action_press("right")
+		if actor.gravity.y<0 and not restored_floor:
+			room.cast("Gravity flip")
+			restored_floor=true
+		if not room.relays[0].active and absf(x-400)<32: room.use()
+		if x>room.length-115: room.use()
+		if app.mode=="results": break
+		var near_gap:=false
+		for gap in room.hazards:
+			if gap.position.y>300 and x>=gap.position.x-27 and x<gap.position.x: near_gap=true
+		if near_gap and actor.is_on_floor() and not jumped:
+			Input.action_press("jump")
+			jumped=true
+		if jumped and not near_gap and actor.is_on_floor():
+			Input.action_release("jump")
+			jumped=false
+		if tick%23==0: actor.begin_attack()
+		await get_tree().physics_frame
+	Input.action_release("right")
+	Input.action_release("jump")
+	check(app.mode=="results","Opening chamber did not clear with normal movement")
+
+func operations_checks() -> void:
+	app.operations()
+	app.begin_pursuit()
+	var hunt: GrovePursuit=app.ui.get_child(0)
+	await snap("canopy")
+	var start_pos:=hunt.hunters[0].position
+	Input.action_press("up")
+	for i in 12: await get_tree().physics_frame
+	Input.action_release("up")
+	check(hunt.runner.position.y<203 and hunt.hunters[0].position!=start_pos,"Pursuit steering or hunter AI failed")
+	for at in GrovePursuit.POSTS:
+		hunt.runner.position=at
+		await get_tree().physics_frame
+	hunt.runner.position=GrovePursuit.EXIT
+	for i in 3: await get_tree().physics_frame
+	check(app.mode=="op_result","Pursuit extraction missing")
+	for realm in 8:
+		app.begin_duel(realm,realm%2==1)
+		var arena: GuardianDuel=app.ui.get_child(0)
+		for tick in 18: await get_tree().physics_frame
+		if realm==0: await snap("guardian-duel")
+		arena.fighter.position=arena.rival.position-Vector2(41,0)
+		Input.action_press("down")
+		arena.fighter.begin_attack()
+		Input.action_release("down")
+		for tick in 25: await get_tree().physics_frame
+		check(arena.rival.hp<=arena.rival.maximum-5,"Heavy strike did not connect in arena %d"%realm)
+		arena.rival.take_hit(100,Vector2.RIGHT)
+		for tick in 35: await get_tree().physics_frame
+		check(app.mode=="op_result","Arena result missing")
+	app.title()
