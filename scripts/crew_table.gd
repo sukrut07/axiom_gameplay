@@ -11,6 +11,7 @@ var cover_history := [0.25,0.25]
 var arena_clock := 0.0
 var last_volley := "Read the orders. Attack an enemy or cover either ally."
 var guard := [false,false]
+var struck_slots: Array[int] = []
 var lamps := [false,true,false,true,false]
 var evidence := {}
 var note := ""
@@ -57,6 +58,11 @@ func draw_bout() -> void:
 		sprite.flip_h = i>=2
 		sprite.modulate.a = 1.0 if health[i]>0 else .22
 		if i == active: sprite.mark_playable()
+		if i in struck_slots:
+			sprite.pose("hurt")
+			sprite.self_modulate=Color("#ff927b")
+			sprite.create_tween().tween_property(sprite,"self_modulate",Color.WHITE,.34)
+			sprite.animation_finished.connect(sprite.pose.bind("idle"),CONNECT_ONE_SHOT)
 		box(x-43,174,113,22,Color("#101c29dd"))
 		label("%s   %d HP" % [names[i],health[i]],x-41,174,138,26,13)
 	var intent := PackedStringArray()
@@ -75,7 +81,7 @@ func _process(dt: float) -> void:
 	arena_clock+=dt
 
 func volley_power() -> Array:
-	var bolt: int=[2,1,3,2][forecast]
+	var bolt: int=[2,1,3,1 if round_no%2==0 else 3][forecast]
 	return [3 if health[2]>0 else 0,bolt if health[3]>0 else 0]
 
 func plan_round() -> void:
@@ -83,12 +89,15 @@ func plan_round() -> void:
 
 func act(target: int) -> void:
 	if done: return
+	struck_slots.clear()
 	if target<0:
 		var ally := -target-1
 		if ally>1 or health[ally]<=0 or guard[ally]: return
 		guard[ally]=true
 	else:
 		if target not in [2,3] or health[target]<=0: return
+		struck_slots.append(target)
+		Sound.cue("hit")
 		health[target]=maxi(0,health[target]-(3 if active==0 else 2))
 	if health[2]+health[3]==0: finish(true); return
 	if active==0 and health[1]>0:
@@ -100,6 +109,7 @@ func act(target: int) -> void:
 			var aimed: int=orders[enemy]
 			if not guard[aimed]: hits[aimed]+=power[enemy]
 		for ally in 2:
+			if hits[ally]>0: struck_slots.append(ally)
 			health[ally]=maxi(0,health[ally]-hits[ally])
 			cover_history[ally]=.65*cover_history[ally]+.35*int(guard[ally])
 		last_volley="Last volley    Vanguard −%d HP    ·    Ronin −%d HP"%hits

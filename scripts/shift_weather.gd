@@ -5,15 +5,16 @@ const NAMES := ["Clear", "Crosswind", "Rain", "Squall"]
 var forecast := 0
 var elapsed := 0.0
 
-static func install(host: Node, condition: int) -> void:
+static func install(host: Node, condition: int, overlay_parent: Node=null) -> void:
 	host.set("forecast",condition)
 	if condition==0: return
 	var layer := CanvasLayer.new()
-	layer.layer=7
+	layer.layer=1 if host is Chamber else 7
 	var air := ShiftWeather.new()
 	air.forecast=condition
 	layer.add_child(air)
-	host.add_child(layer)
+	if overlay_parent==null: host.add_child(layer)
+	else: overlay_parent.add_child(layer)
 
 func _process(dt: float) -> void:
 	elapsed+=dt
