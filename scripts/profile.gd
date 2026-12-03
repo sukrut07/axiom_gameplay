@@ -6,6 +6,8 @@ const KEYS := {"left":KEY_A,"right":KEY_D,"up":KEY_W,"down":KEY_S,"jump":KEY_SPA
 const PADS := {"left":JOY_BUTTON_DPAD_LEFT,"right":JOY_BUTTON_DPAD_RIGHT,"up":JOY_BUTTON_DPAD_UP,"down":JOY_BUTTON_DPAD_DOWN,"jump":JOY_BUTTON_A,"dash":JOY_BUTTON_RIGHT_SHOULDER,"attack":JOY_BUTTON_X,"use":JOY_BUTTON_Y,"gravity":JOY_BUTTON_LEFT_SHOULDER,"magnet":JOY_BUTTON_B,"compiler":JOY_BUTTON_BACK,"pause":JOY_BUTTON_START,"parry":JOY_BUTTON_RIGHT_STICK}
 var completed: Dictionary = {}
 var cleared_operations: Dictionary = {}
+var crew_clears: Dictionary = {}
+var secrets: Dictionary = {}
 var logs: Dictionary = {}
 var upgrades: Dictionary = {}
 var endings: Array = []
@@ -26,13 +28,15 @@ func _ready() -> void:
 	if result == OK:
 		completed = _dict(cfg,"completed")
 		cleared_operations = _dict(cfg,"cleared_operations")
+		crew_clears = _dict(cfg,"crew_clears")
+		secrets = _dict(cfg,"secrets")
 		logs = _dict(cfg,"logs")
 		upgrades = _dict(cfg,"upgrades")
 		checkpoint = _dict(cfg,"checkpoint")
 		var saved_endings: Variant = cfg.get_value("run","endings",[])
 		if saved_endings is Array: endings = saved_endings
 		points = maxi(0,int(cfg.get_value("run","points",0)))
-		subject = clampi(int(cfg.get_value("run","subject",0)),0,4)
+		subject = clampi(int(cfg.get_value("run","subject",0)),0,Campaign.ACTORS.size()-1)
 		started = bool(cfg.get_value("run","started",false))
 		settings.merge(_dict(cfg,"settings"),true)
 		bindings.merge(_dict(cfg,"bindings"),true)
@@ -45,7 +49,7 @@ func _dict(cfg: ConfigFile, key: String) -> Dictionary:
 
 func save() -> void:
 	var cfg := ConfigFile.new()
-	for key in ["completed","cleared_operations","logs","upgrades","checkpoint","endings","points","subject","started","settings","bindings"]:
+	for key in ["completed","cleared_operations","crew_clears","secrets","logs","upgrades","checkpoint","endings","points","subject","started","settings","bindings"]:
 		cfg.set_value("run",key,get(key))
 	if cfg.save(save_path+".tmp") != OK: return
 	var dir := DirAccess.open("user://")
@@ -56,6 +60,8 @@ func save() -> void:
 func new_run() -> void:
 	completed.clear()
 	cleared_operations.clear()
+	crew_clears.clear()
+	secrets.clear()
 	logs.clear()
 	upgrades.clear()
 	endings.clear()
@@ -71,7 +77,19 @@ func unlocked() -> int:
 	return 64
 
 func can_select(i: int) -> bool:
-	return [true,completed.has("8"),completed.has("24"),logs.size() >= 12,completed.has("64")][i]
+	if crew_clears.has(str(i)): return true
+	return [true,completed.has("8"),completed.has("24"),logs.size() >= 12,completed.has("64"),false,false][i]
+
+func complete_story(i: int) -> void:
+	if crew_clears.has(str(i)): return
+	crew_clears[str(i)] = true
+	points += 2
+	save()
+
+func discover(key_name: String) -> void:
+	if not secrets.has(key_name):
+		secrets[key_name] = true
+		save()
 
 func finish(id: int, seconds: float, hits: int) -> int:
 	var key := str(id)

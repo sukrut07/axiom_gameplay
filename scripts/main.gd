@@ -231,7 +231,7 @@ func update_hud() -> void:
 	if mode!="play" or not is_instance_valid(world): return
 	hud_hp.size.x=126.*maxi(0,world.player.health)/world.player.max_health
 	hud_en.size.x=1.26*world.player.energy
-	hud_status.text="SUBJECT %s      %d / %d"%[["07","12","19","23","00"][Profile.subject],maxi(0,world.player.health),world.player.max_health]
+	hud_status.text="SUBJECT %s      %d / %d"%[["07","12","19","23","00","31","44"][Profile.subject],maxi(0,world.player.health),world.player.max_health]
 	var gravity:=world.player.gravity
 	var direction: String="UP" if gravity.y<-.5 else ("DOWN" if gravity.y>.5 else ("LEFT" if gravity.x<0 else "RIGHT"))
 	hud_law.text="%02d  %s     /     GRAVITY %s"%[world.level_id,Campaign.level(world.level_id).title.to_upper(),direction]
@@ -337,8 +337,8 @@ func subjects(intro: bool=false) -> void:
 func subject_card() -> void:
 	page("subjects",0)
 	ui.header("PERSONNEL RECORDS","Subject vault")
-	for i in 5:
-		ui.button(Campaign.SUBJECTS[i],22,80+i*41,147,30,preview_subject.bind(i),i==selected_subject)
+	for i in Campaign.SUBJECTS.size():
+		ui.button(Campaign.SUBJECTS[i],22,74+i*33,147,27,preview_subject.bind(i),i==selected_subject)
 	var allowed:=Profile.can_select(selected_subject)
 	art_preview=ActorArt.new()
 	ui.add_child(art_preview)
@@ -348,8 +348,9 @@ func subject_card() -> void:
 	if not allowed: art_preview.modulate=Color("#586a71")
 	ui.label(Campaign.SUBJECTS[selected_subject],367,97,260,42,24)
 	ui.label(Campaign.BIOS[selected_subject],367,152,250,88,14,UI.DIM,true)
-	var req: String=["Available","Clear Chamber 08","Clear Chamber 24","Recover 12 memories","Complete Chamber 64"][selected_subject]
-	ui.label("Available" if allowed else req,368,233,260,24,12,UI.AMBER)
+	var req: String=CrewStory.TITLES[selected_subject]
+	if not CrewStory.LEGACY[selected_subject].is_empty(): req += " or " + CrewStory.LEGACY[selected_subject]
+	ui.label("Available" if allowed else req,368,225,260,44,12,UI.AMBER,true)
 	ui.button("Preview strike",203,260,135,25,func(): art_preview.play("attack"); art_preview.frame=0)
 	ui.button("Select subject",369,273,162,30,select_subject,true,not allowed)
 	ui.button("Back",22,317,93,26,introduction if previous=="intro" else world_map)
