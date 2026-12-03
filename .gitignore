@@ -5,3 +5,6 @@ build/
 *.tmp
 *.bak
 .agents/
+
+# Publisher-supplied plates installed from local archives.
+assets/yard_local/
