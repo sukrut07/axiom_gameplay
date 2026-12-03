@@ -6,7 +6,7 @@ var health := [9,8,7,8]
 var active := 0
 var round_no := 0
 var guard := [false,false]
-var lamps := [true,false,false,false,true]
+var lamps := [false,true,false,true,false]
 var evidence := {}
 var note := ""
 var done := false
@@ -43,25 +43,28 @@ func draw_bout() -> void:
 		sprite.modulate.a = 1.0 if health[i]>0 else .22
 		if i == active: sprite.mark_playable()
 		label("%s   %d HP" % [names[i],health[i]],x-41,174,138,26,13)
-	var target := round_no%2
+	var target := enemy_target()
 	label("Round %d   ·   %s acts. Enemy orders target %s." % [round_no+1,names[active],names[target]],20,214,600,32,16,AMBER)
 	label("Latch hits for 3, Bolt for 2. Cover absorbs either attack for the round.",20,247,605,30,13,DIM)
 	button("Hit Latch",22,296,137,29,act.bind(2),false,health[2]<=0)
 	button("Hit Bolt",173,296,137,29,act.bind(3),false,health[3]<=0)
 	button("Cover "+names[target],324,296,211,29,act.bind(-1))
 
+func enemy_target() -> int:
+	var target := round_no%2
+	return target if health[target]>0 else 1-target
+
 func act(target: int) -> void:
 	if done: return
 	if target == -1:
-		guard[round_no%2] = true
+		guard[enemy_target()] = true
 	else:
 		health[target] = maxi(0,health[target]-(3 if active==0 else 2))
 	if health[2]+health[3]==0: finish(true); return
 	if active==0 and health[1]>0:
 		active=1
 	else:
-		var aimed := round_no%2
-		if health[aimed]<=0: aimed=1-aimed
+		var aimed := enemy_target()
 		if not guard[aimed]:
 			health[aimed]=maxi(0,health[aimed]-(3 if health[2]>0 else 0)-(2 if health[3]>0 else 0))
 		if health[0]+health[1]==0: finish(false); return
