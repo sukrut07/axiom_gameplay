@@ -130,11 +130,11 @@ func _physics_process(dt: float) -> void:
 			if distance>=48 or (boss and attacks%2==0):
 				shot_origin=position-Vector2(0,7)
 				var aim := target.position
-					if difficulty>=1: aim += target.velocity.limit_length(150)*.18
-					if boss and difficulty==2 and attacks%2==0:
-						echo_at=target.position
-						echo_delay=.85
-					shot_velocity=(aim-shot_origin).normalized()*(120+realm*7+(35 if boss and hp<maximum/2 else 0))
+				if difficulty>=1: aim += target.velocity.limit_length(150)*.18
+				if boss and difficulty==2 and attacks%2==0:
+					echo_at=target.position
+					echo_delay=.85
+				shot_velocity=(aim-shot_origin).normalized()*(120+realm*7+(35 if boss and hp<maximum/2 else 0))
 				shot_life=2.1
 			windup=false
 			cooldown=1.3 if not boss else .9
