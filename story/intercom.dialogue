@@ -1,0 +1,63 @@
+~ containment
+EULER: I have been counting your footsteps. This time you turned left at the window.
+- This time?
+	EULER: Your badge has opened that door one hundred and six times.
+- Who is watching the chamber?
+	EULER: There were six observers. I am the only one still answering.
+=> END
+
+~ foundry
+EULER: The furnace is losing voltage. Move the load into the live socket.
+- What is inside the load?
+	EULER: Subject Twelve. I thought you should hear their name before you touch the switch.
+- Can we disconnect it?
+	EULER: Not yet. Save the relay addresses. We can come back for them.
+=> END
+
+~ inverted
+EULER: Subject Nineteen has been working on the ceiling. They say nobody looks up.
+- Put them on the channel.
+	NINETEEN: Lie down on the ceiling sometime. It looks almost like a sky.
+- What do they remember?
+	EULER: A rescue order. Your signature. And the color of the rain.
+=> END
+
+~ depths
+EULER: Speak quietly. An Origin seam stores pressure as memory.
+- Can it remember a person?
+	EULER: It knew your voice before the miners cut this shaft.
+- What was the first sound it kept?
+	EULER: Knocking. From the other side.
+=> END
+
+~ vault
+WITNESS: The lock never needed a key. It needed you to stop asking for an exit.
+- Play my testimony.
+	SUBJECT 07: I authorized the first cycle. I did not authorize forgetting it.
+- Why did you stay here?
+	WITNESS: Someone had to keep a version you could not edit.
+=> END
+
+~ machine
+NINETEEN: You named these processes machines. They call themselves the night shift.
+- What did they build?
+	NINETEEN: A spare copy of every person the Compiler spent.
+- Tell them the evacuation is real.
+	NINETEEN: They want the copies to come too.
+=> END
+
+~ null
+EULER: Each time I let you remember, the simulated facility collapsed.
+- You made that choice for us.
+	EULER: Yes. I cannot undo it. I can give you the final write.
+- Why tell me this time?
+	EULER: Because you found the testimony without my help.
+=> END
+
+~ core
+EULER: Restoration reconnects the realms. Liberation opens the cells. A living operator can sustain them both at a cost.
+- What happens to you?
+	EULER: I will remember whichever choice you make.
+- What would you choose?
+	EULER: The last time somebody asked, I chose for everyone. This time I will wait.
+=> END

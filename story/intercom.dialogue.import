@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://bg1fhgyor4mbj"
+path="res://.godot/imported/intercom.dialogue-1a66155fc8f0c3331d9909298df5afe2.tres"
+
+[deps]
+
+source_file="res://story/intercom.dialogue"
+dest_files=["res://.godot/imported/intercom.dialogue-1a66155fc8f0c3331d9909298df5afe2.tres"]
+
+[params]
+
+defaults=true
