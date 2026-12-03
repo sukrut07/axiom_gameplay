@@ -25,6 +25,13 @@ var facing := 0
 var partner_facing := 1
 var steps := 0.0
 var partner_steps := 0.0
+const VEHICLE_ART := [preload("res://assets/yard/taxi.png"), preload("res://assets/yard/hauler.png")]
+const VEHICLE_NAMES := ["Service car","Mine pickup"]
+var parking := [Vector2(0,6),Vector2(7,3)]
+var vehicle := -1
+var headings := [0,0]
+var drive_speed := Vector2.ZERO
+var passenger := false
 var trail: Array[Vector2] = []
 
 func _ready() -> void:
@@ -58,7 +65,22 @@ func _physics_process(dt: float) -> void:
 	time += dt
 	grace = maxf(0, grace - dt)
 	var axis := Input.get_vector("left", "right", "up", "down")
-	var delta := Vector2(axis.x + axis.y, axis.y - axis.x) * 1.75 * dt
+	if Input.is_action_just_pressed("dash"):
+		toggle_vehicle()
+	var steering := Vector2(axis.x + axis.y, axis.y - axis.x)
+	var delta := steering * 1.75 * dt
+	if vehicle>=0:
+		var pace := 3.55 if vehicle==0 else 2.8
+		var traction := 6.0 if forecast>=2 and vehicle==0 else 13.0
+		drive_speed=drive_speed.move_toward(steering*pace,dt*traction)
+		if drive_speed.length()>.12:
+			var wind := Vector2(.20,-.20) if forecast in [1,3] and vehicle==0 else Vector2.ZERO
+			delta=(drive_speed+wind)*dt
+			var screen_dir := Vector2(drive_speed.x-drive_speed.y,(drive_speed.x+drive_speed.y)*HALF.y/HALF.x)
+			headings[vehicle]=posmod(roundi((screen_dir.angle()-3*PI/4)/(PI/4)),8)
+		else: delta=Vector2.ZERO
+	elif forecast>=2: delta*=.93
+	elif forecast==1 and axis.x<0: delta*=.92
 	var before := pilot
 	if walkable(pilot + Vector2(delta.x, 0)):
 		pilot.x += delta.x
@@ -67,8 +89,13 @@ func _physics_process(dt: float) -> void:
 	if before.distance_to(pilot) > 0.001:
 		facing = direction(pilot - before)
 		steps += before.distance_to(pilot) * 6
-	if stage == 2:
-		follow_trail(dt)
+	if vehicle>=0: parking[vehicle]=pilot
+	if stage==2:
+		if passenger:
+			partner=pilot
+		else:
+			follow_trail(dt)
+			if vehicle>=0 and partner.distance_to(pilot)<.75: passenger=true
 	if grace <= 0 and pilot.distance_to(truck_cell()) < 0.64:
 		health -= 1
 		grace = 2
@@ -79,6 +106,27 @@ func _physics_process(dt: float) -> void:
 	if Input.is_action_just_pressed("use"):
 		interact()
 	queue_redraw()
+
+func nearest_vehicle() -> int:
+	for i in parking.size():
+		if pilot.distance_to(parking[i])<1.2: return i
+	return -1
+
+func toggle_vehicle() -> void:
+	if vehicle>=0:
+		vehicle=-1
+		drive_speed=Vector2.ZERO
+		if passenger:
+			partner=pilot
+			passenger=false
+			trail.clear()
+		return
+	var nearby := nearest_vehicle()
+	if nearby<0: return
+	vehicle=nearby
+	pilot=parking[nearby]
+	passenger=stage==2 and partner.distance_to(pilot)<1
+	Sound.cue("switch")
 
 func follow_trail(dt: float) -> void:
 	if trail.is_empty() or trail.back().distance_to(pilot) > 0.18:
@@ -103,6 +151,7 @@ func interact() -> void:
 			if pilot.distance_to(ENGINEER) < 0.85:
 				stage = 2
 				trail.append(pilot)
+				passenger=vehicle>=0
 				Sound.cue("switch")
 		2:
 			if pilot.distance_to(DOCK) < 1 and partner.distance_to(DOCK) < 1.5:
@@ -142,23 +191,37 @@ func _draw() -> void:
 		{"cell": pilot, "id": "pilot"}, {"cell": partner, "id": "partner"},
 		{"cell": truck_cell(), "id": "truck"}, {"cell": BREAKER, "id": "monitor"}
 	]
+	for i in parking.size():
+		units.append({"cell":parking[i],"id":"ride","slot":i})
 	units.sort_custom(func(a,b): return project_cell(a.cell).y < project_cell(b.cell).y)
 	for unit in units:
 		var foot := project_cell(unit.cell)
 		match unit.id:
+			"ride":
+				var slot: int=unit.slot
+				draw_texture_rect_region(VEHICLE_ART[slot],Rect2(foot-Vector2(24,31),Vector2(48,48)),Rect2(headings[slot]*32,0,32,32))
+				if vehicle==slot: draw_circle(foot+Vector2(0,-23),2,Color("#bcffe4"))
 			"truck": draw_truck(foot)
 			"monitor": draw_monitor(foot)
 			"pilot":
+				if vehicle>=0: continue
 				var tint := Color("#ff9999") if grace > 0 else Color.WHITE
 				draw_person(COURIER_ART, foot, facing, steps, tint)
-			"partner": draw_person(ENGINEER_ART, foot, partner_facing, partner_steps, Color.WHITE)
-	for i in 46:
+			"partner":
+				if not passenger: draw_person(ENGINEER_ART, foot, partner_facing, partner_steps, Color.WHITE)
+	for i in (16 if forecast>=2 else 0):
 		var p := Vector2(fposmod(i*79-time*37, 640), fposmod(i*43+time*105, 360)).floor()
 		draw_line(p, p+Vector2(-2,5), Color("#a8cded38"))
 	draw_rect(Rect2(8, 7, 624, 44), Color("#101b2bf5"))
-	draw_string(ConsoleUI.FONT, Vector2(17,24), "NIGHT FREIGHT     /     EXTRACTION     /     SUIT  %d" % health, HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#d7ebee"))
+	draw_string(ConsoleUI.FONT, Vector2(17,24), "NIGHT FREIGHT     /     %s     /     SUIT  %d" % [ShiftWeather.NAMES[forecast],health], HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#d7ebee"))
 	var task: String = ["Restore power at GRID", "Cross a lit bridge and collect the engineer at BAY", "Escort the engineer to LIFT and extract"][stage]
 	draw_string(ConsoleUI.FONT, Vector2(17,42), "%s   ·   %s to interact" % [task, Profile.key("use")], HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#f3c787"))
+
+	var nearby := nearest_vehicle()
+	var prompt := "Vehicles at west dock and east bay"
+	if vehicle>=0: prompt="%s   ·   Steer to drive   ·   %s to park" % [VEHICLE_NAMES[vehicle],Profile.key("dash")]
+	elif nearby>=0: prompt="%s   ·   %s to drive" % [VEHICLE_NAMES[nearby],Profile.key("dash")]
+	draw_string(ConsoleUI.FONT,Vector2(17,341),prompt,HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color.WHITE)
 
 func draw_tile(cell: Vector2i) -> void:
 	var p := project_cell(cell)
