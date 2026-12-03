@@ -21,3 +21,24 @@ const AFTER := [
 	"The Echo lets your shadow pass. This is the first ending it has never seen.",
 	"The Architect leaves its station. For once, the Compiler has no instruction queued."
 ]
+
+const CHALLENGE := [
+	"Warden: Your badge locked this door. Whose order will you obey when it opens?",
+	"Keeper: Shut this furnace down and the last occupied cell goes cold.",
+	"Sentinel: Three lamps on the ceiling. Tell me which one you would leave behind.",
+	"Seam Walker: That knocking is my partner. Stop your machines and listen.",
+	"Witness: You edited the transcript once. Give me one reason to open it.",
+	"Factory Heart: I keep a name in every piston. How many names fit on your manifest?",
+	"Null Echo: I took this route before you. I know where your next step lands.",
+	"Architect: You have met the people inside my equation. Who gets the final write?"
+]
+const ANSWER := [
+	"Ronin: My badge gave the order. This time my hands will open the door.",
+	"Vanguard: Keep the cell warm. I'll reroute the line while you hold it.",
+	"Automaton: None. I carry enough memory for all three.",
+	"Revenant: Knock twice. My brother always answers on the third beat.",
+	"Original: Give me the version with my signature. Leave my mistakes in.",
+	"Lamplighter: Every name fits. The freight ledger was the forged one.",
+	"Ferryman: Then watch my passenger. We aren't walking the same route.",
+	"EULER: I used to answer for everyone. Today I am only the operator on the line."
+]

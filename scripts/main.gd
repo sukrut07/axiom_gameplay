@@ -612,8 +612,10 @@ func operations() -> void:
 func duel_brief(index: int) -> void:
 	page("op_result",index)
 	ui.header("GUARDIAN DOSSIER",Campaign.GUARDIANS[index])
-	ui.label(GuardianLore.BEFORE[index],26,98,582,99,21,UI.PAPER,true)
-	ui.label("Watch for the orange windup. A heavy strike breaks it. A timed parry turns it back.",26,208,570,52,14,UI.ACCENT,true)
+	ui.label(GuardianLore.BEFORE[index],26,77,582,52,15,UI.DIM,true)
+	ui.label(GuardianLore.CHALLENGE[index],26,130,582,48,16,UI.AMBER,true)
+	ui.label(GuardianLore.ANSWER[index],26,182,582,57,16,UI.PAPER,true)
+	ui.label("Watch for the orange windup. A heavy strike breaks it. A timed parry turns it back.",26,243,570,41,12,UI.ACCENT,true)
 	ui.button("Enter duel",26,297,147,30,begin_duel.bind(index),true)
 	ui.button("Pilot Warden shell",185,297,198,30,begin_duel.bind(index,true))
 	ui.button("Back",398,297,96,30,operations)
