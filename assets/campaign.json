@@ -1,0 +1,578 @@
+[
+  {
+    "id": 1,
+    "realm": 0,
+    "title": "Wake Signal",
+    "brief": "Restore power.",
+    "puzzle": "relay",
+    "log": "My clearance still opens the intake door. I have never been here.",
+    "trial": "standard"
+  },
+  {
+    "id": 2,
+    "realm": 0,
+    "title": "Service Hatch",
+    "brief": "Vault a shutter.",
+    "puzzle": "platform",
+    "log": "Evacuation routes have observation windows on both sides.",
+    "trial": "standard"
+  },
+  {
+    "id": 3,
+    "realm": 0,
+    "title": "Ceiling Walk",
+    "brief": "Try a fixed gravity switch.",
+    "puzzle": "invert",
+    "log": "Someone bolted the lamps to the ceiling before gravity failed.",
+    "trial": "standard"
+  },
+  {
+    "id": 4,
+    "realm": 0,
+    "title": "Quarantine",
+    "brief": "Evade a droid.",
+    "puzzle": "patrol",
+    "log": "The patrol recognizes my badge, then raises its weapon.",
+    "trial": "standard"
+  },
+  {
+    "realm": 0,
+    "title": "Pressure Test",
+    "brief": "Cross the marked press while its jaws retract.",
+    "trial": "press",
+    "puzzle": "relay",
+    "log": "A second route was hidden behind the maintenance seal.",
+    "id": 5
+  },
+  {
+    "realm": 0,
+    "title": "Flood Intake",
+    "brief": "Swim through the submerged rings. Use up and down to change depth.",
+    "trial": "swim",
+    "puzzle": "relay",
+    "log": "The transit log records a survivor leaving this sector.",
+    "id": 6
+  },
+  {
+    "realm": 0,
+    "title": "Airlock Sprint",
+    "brief": "Clear the relay and reach extraction before containment resets.",
+    "trial": "timer",
+    "puzzle": "relay",
+    "log": "A countdown was built into the original evacuation order.",
+    "id": 7
+  },
+  {
+    "id": 8,
+    "realm": 0,
+    "title": "Warden",
+    "brief": "Lure its charge into the lock.",
+    "puzzle": "relay",
+    "log": "The quarantine order was signed by Subject 07.",
+    "trial": "standard"
+  },
+  {
+    "id": 9,
+    "realm": 1,
+    "title": "Polarity",
+    "brief": "Pull a metal crate.",
+    "puzzle": "pull",
+    "log": "Manifest 14 lists eight living batteries.",
+    "trial": "standard"
+  },
+  {
+    "id": 10,
+    "realm": 1,
+    "title": "Relay",
+    "brief": "Complete a circuit.",
+    "puzzle": "link",
+    "log": "The line kept moving through the evacuation.",
+    "trial": "standard"
+  },
+  {
+    "id": 11,
+    "realm": 1,
+    "title": "Press Line",
+    "brief": "Repel a cart through a press.",
+    "puzzle": "push",
+    "log": "These crates are insulated from the inside.",
+    "trial": "standard"
+  },
+  {
+    "id": 12,
+    "realm": 1,
+    "title": "Counterweight",
+    "brief": "Lift the exit.",
+    "puzzle": "mass",
+    "log": "Each counterweight bears a subject number.",
+    "trial": "standard"
+  },
+  {
+    "realm": 1,
+    "title": "Crush Line",
+    "brief": "Cross the marked press while its jaws retract.",
+    "trial": "press",
+    "puzzle": "pull",
+    "log": "A second route was hidden behind the maintenance seal.",
+    "id": 13
+  },
+  {
+    "realm": 1,
+    "title": "Coolant Return",
+    "brief": "Swim through the submerged rings. Use up and down to change depth.",
+    "trial": "swim",
+    "puzzle": "pull",
+    "log": "The transit log records a survivor leaving this sector.",
+    "id": 14
+  },
+  {
+    "realm": 1,
+    "title": "Hot Dispatch",
+    "brief": "Clear the relay and reach extraction before containment resets.",
+    "trial": "timer",
+    "puzzle": "pull",
+    "log": "A countdown was built into the original evacuation order.",
+    "id": 15
+  },
+  {
+    "id": 16,
+    "realm": 1,
+    "title": "Furnace Gate",
+    "brief": "Redirect the power feed.",
+    "puzzle": "link",
+    "log": "The power feed terminates at our cells.",
+    "trial": "standard"
+  },
+  {
+    "id": 17,
+    "realm": 2,
+    "title": "Upwell",
+    "brief": "Invert freely.",
+    "puzzle": "invert",
+    "log": "The desks on the ceiling still have nameplates.",
+    "trial": "standard"
+  },
+  {
+    "id": 18,
+    "realm": 2,
+    "title": "Countershaft",
+    "brief": "Land on an overhead ledge.",
+    "puzzle": "ceiling",
+    "log": "Not one coffee cup fell when the sector inverted.",
+    "trial": "standard"
+  },
+  {
+    "id": 19,
+    "realm": 2,
+    "title": "Twin Rails",
+    "brief": "Flip between belts.",
+    "puzzle": "invert",
+    "log": "An evacuation arrow points back toward intake.",
+    "trial": "standard"
+  },
+  {
+    "id": 20,
+    "realm": 2,
+    "title": "Split Transit",
+    "brief": "Carry a charge across a shaft.",
+    "puzzle": "carry",
+    "log": "My voice is on the operator channel.",
+    "trial": "standard"
+  },
+  {
+    "realm": 2,
+    "title": "Lift Field",
+    "brief": "Pilot the lift field through the suspended rings using movement and thrust.",
+    "trial": "flight",
+    "puzzle": "invert",
+    "log": "A second route was hidden behind the maintenance seal.",
+    "id": 21
+  },
+  {
+    "realm": 2,
+    "title": "Downwash",
+    "brief": "Pilot the lift field through the suspended rings using movement and thrust.",
+    "trial": "flight",
+    "puzzle": "invert",
+    "log": "The transit log records a survivor leaving this sector.",
+    "id": 22
+  },
+  {
+    "realm": 2,
+    "title": "Orbital Window",
+    "brief": "Clear the relay and reach extraction before containment resets.",
+    "trial": "timer",
+    "puzzle": "invert",
+    "log": "A countdown was built into the original evacuation order.",
+    "id": 23
+  },
+  {
+    "id": 24,
+    "realm": 2,
+    "title": "Mirror Lift",
+    "brief": "Rescue subject 19.",
+    "puzzle": "ceiling",
+    "log": "Subject 19 remembers the sky the right way up.",
+    "trial": "standard"
+  },
+  {
+    "id": 25,
+    "realm": 3,
+    "title": "Descent",
+    "brief": "Ride the ore lift.",
+    "puzzle": "platform",
+    "log": "The lift log begins twenty years before this facility opened.",
+    "trial": "standard"
+  },
+  {
+    "id": 26,
+    "realm": 3,
+    "title": "Listening Post",
+    "brief": "Trace a beacon.",
+    "puzzle": "scan",
+    "log": "The beacon answers with a heartbeat.",
+    "trial": "standard"
+  },
+  {
+    "id": 27,
+    "realm": 3,
+    "title": "Load Bearing",
+    "brief": "Move ore counterweights.",
+    "puzzle": "mass",
+    "log": "Raw ore remembers every force applied to it.",
+    "trial": "standard"
+  },
+  {
+    "id": 28,
+    "realm": 3,
+    "title": "Dark Traverse",
+    "brief": "Follow crystal echoes.",
+    "puzzle": "crystal",
+    "log": "The crystals repeat my last words before I speak.",
+    "trial": "standard"
+  },
+  {
+    "realm": 3,
+    "title": "Silt Channel",
+    "brief": "Swim through the submerged rings. Use up and down to change depth.",
+    "trial": "swim",
+    "puzzle": "scan",
+    "log": "A second route was hidden behind the maintenance seal.",
+    "id": 29
+  },
+  {
+    "realm": 3,
+    "title": "Flooded Seam",
+    "brief": "Swim through the submerged rings. Use up and down to change depth.",
+    "trial": "swim",
+    "puzzle": "scan",
+    "log": "The transit log records a survivor leaving this sector.",
+    "id": 30
+  },
+  {
+    "realm": 3,
+    "title": "Breath of Stone",
+    "brief": "Clear the relay and reach extraction before containment resets.",
+    "trial": "timer",
+    "puzzle": "scan",
+    "log": "A countdown was built into the original evacuation order.",
+    "id": 31
+  },
+  {
+    "id": 32,
+    "realm": 3,
+    "title": "Origin Seam",
+    "brief": "Recover the particle sample.",
+    "puzzle": "pull",
+    "log": "The Origin Particle carries a recording of my pulse.",
+    "trial": "standard"
+  },
+  {
+    "id": 33,
+    "realm": 4,
+    "title": "Intake",
+    "brief": "Open a numbered cell.",
+    "puzzle": "relay",
+    "log": "This cell has my handwriting on its wall.",
+    "trial": "standard"
+  },
+  {
+    "id": 34,
+    "realm": 4,
+    "title": "Bell Shaft",
+    "brief": "Ring a magnetic latch.",
+    "puzzle": "pull",
+    "log": "Every bell strikes the same missing second.",
+    "trial": "standard"
+  },
+  {
+    "id": 35,
+    "realm": 4,
+    "title": "Archive",
+    "brief": "Reconstruct a memory.",
+    "puzzle": "memory",
+    "log": "I remember volunteering. I do not remember volunteering anyone else.",
+    "trial": "standard"
+  },
+  {
+    "id": 36,
+    "realm": 4,
+    "title": "Counterseal",
+    "brief": "Route two locks.",
+    "puzzle": "link",
+    "log": "Two signatures sealed the vault. Both were mine.",
+    "trial": "standard"
+  },
+  {
+    "realm": 4,
+    "title": "Sunken Archive",
+    "brief": "Swim through the submerged rings. Use up and down to change depth.",
+    "trial": "swim",
+    "puzzle": "memory",
+    "log": "A second route was hidden behind the maintenance seal.",
+    "id": 37
+  },
+  {
+    "realm": 4,
+    "title": "Iron Maiden",
+    "brief": "Cross the marked press while its jaws retract.",
+    "trial": "press",
+    "puzzle": "memory",
+    "log": "The transit log records a survivor leaving this sector.",
+    "id": 38
+  },
+  {
+    "realm": 4,
+    "title": "Closing Time",
+    "brief": "Clear the relay and reach extraction before containment resets.",
+    "trial": "timer",
+    "puzzle": "memory",
+    "log": "A countdown was built into the original evacuation order.",
+    "id": 39
+  },
+  {
+    "id": 40,
+    "realm": 4,
+    "title": "Witness",
+    "brief": "Play the unedited experiment tape.",
+    "puzzle": "memory",
+    "log": "The unedited tape shows me authorizing the Fracture.",
+    "trial": "standard"
+  },
+  {
+    "id": 41,
+    "realm": 5,
+    "title": "Clock In",
+    "brief": "Freeze a piston.",
+    "puzzle": "freeze",
+    "log": "No machine has overwritten a single subject memory.",
+    "trial": "standard"
+  },
+  {
+    "id": 42,
+    "realm": 5,
+    "title": "Shift Change",
+    "brief": "Cross a stopped line.",
+    "puzzle": "freeze",
+    "log": "The assembly line has been copying their names.",
+    "trial": "standard"
+  },
+  {
+    "id": 43,
+    "realm": 5,
+    "title": "Recall",
+    "brief": "Rewind one marked cart.",
+    "puzzle": "rewind",
+    "log": "This cart has retraced its route for nineteen years.",
+    "trial": "standard"
+  },
+  {
+    "id": 44,
+    "realm": 5,
+    "title": "Assembly",
+    "brief": "Rebuild a route.",
+    "puzzle": "rewind",
+    "log": "Each discarded shell contains a complete testimony.",
+    "trial": "standard"
+  },
+  {
+    "realm": 5,
+    "title": "Cooling Circuit",
+    "brief": "Swim through the submerged rings. Use up and down to change depth.",
+    "trial": "swim",
+    "puzzle": "freeze",
+    "log": "A second route was hidden behind the maintenance seal.",
+    "id": 45
+  },
+  {
+    "realm": 5,
+    "title": "Press Gang",
+    "brief": "Cross the marked press while its jaws retract.",
+    "trial": "press",
+    "puzzle": "freeze",
+    "log": "The transit log records a survivor leaving this sector.",
+    "id": 46
+  },
+  {
+    "realm": 5,
+    "title": "Emergency Vent",
+    "brief": "Pilot the lift field through the suspended rings using movement and thrust.",
+    "trial": "flight",
+    "puzzle": "freeze",
+    "log": "A countdown was built into the original evacuation order.",
+    "id": 47
+  },
+  {
+    "id": 48,
+    "realm": 5,
+    "title": "Factory Heart",
+    "brief": "Untether the command core.",
+    "puzzle": "freeze",
+    "log": "The command core surrenders its archive.",
+    "trial": "standard"
+  },
+  {
+    "id": 49,
+    "realm": 6,
+    "title": "Dropout",
+    "brief": "Find a silhouette path.",
+    "puzzle": "phase",
+    "log": "I can walk across the space my shadow left behind.",
+    "trial": "standard"
+  },
+  {
+    "id": 50,
+    "realm": 6,
+    "title": "Missing Frame",
+    "brief": "Restore a platform.",
+    "puzzle": "rewind",
+    "log": "A missing platform reappears one second at a time.",
+    "trial": "standard"
+  },
+  {
+    "id": 51,
+    "realm": 6,
+    "title": "Echo",
+    "brief": "Follow an earlier self.",
+    "puzzle": "phase",
+    "log": "The figure ahead is another version of Subject 07.",
+    "trial": "standard"
+  },
+  {
+    "id": 52,
+    "realm": 6,
+    "title": "Black Box",
+    "brief": "Retrieve an intact log.",
+    "puzzle": "memory",
+    "log": "EULER preserved the experiment by erasing every witness.",
+    "trial": "standard"
+  },
+  {
+    "realm": 6,
+    "title": "Dead Air",
+    "brief": "Pilot the lift field through the suspended rings using movement and thrust.",
+    "trial": "flight",
+    "puzzle": "phase",
+    "log": "A second route was hidden behind the maintenance seal.",
+    "id": 53
+  },
+  {
+    "realm": 6,
+    "title": "Negative Pressure",
+    "brief": "Cross the marked press while its jaws retract.",
+    "trial": "press",
+    "puzzle": "phase",
+    "log": "The transit log records a survivor leaving this sector.",
+    "id": 54
+  },
+  {
+    "realm": 6,
+    "title": "Missing Second",
+    "brief": "Clear the relay and reach extraction before containment resets.",
+    "trial": "timer",
+    "puzzle": "phase",
+    "log": "A countdown was built into the original evacuation order.",
+    "id": 55
+  },
+  {
+    "id": 56,
+    "realm": 6,
+    "title": "The Null Protocol",
+    "brief": "Confront euler's recorded decision.",
+    "puzzle": "phase",
+    "log": "EULER asks me to remember what it could not bear.",
+    "trial": "standard"
+  },
+  {
+    "id": 57,
+    "realm": 7,
+    "title": "Re-entry",
+    "brief": "Traverse broken lab islands.",
+    "puzzle": "invert",
+    "log": "The room where I woke is drifting outside the core.",
+    "trial": "standard"
+  },
+  {
+    "id": 58,
+    "realm": 7,
+    "title": "Convergence",
+    "brief": "Carry a magnetized key upside down.",
+    "puzzle": "carry",
+    "log": "Every law still answers the original operator.",
+    "trial": "standard"
+  },
+  {
+    "id": 59,
+    "realm": 7,
+    "title": "Last Shift",
+    "brief": "Freeze a collapsing route.",
+    "puzzle": "freeze",
+    "log": "The collapsing bridge holds long enough for one decision.",
+    "trial": "standard"
+  },
+  {
+    "id": 60,
+    "realm": 7,
+    "title": "Compiler",
+    "brief": "Restore three law relays.",
+    "puzzle": "triad",
+    "log": "Three relays. Three futures. Only one write cycle.",
+    "trial": "standard"
+  },
+  {
+    "realm": 7,
+    "title": "Atmosphere",
+    "brief": "Pilot the lift field through the suspended rings using movement and thrust.",
+    "trial": "flight",
+    "puzzle": "carry",
+    "log": "A second route was hidden behind the maintenance seal.",
+    "id": 61
+  },
+  {
+    "realm": 7,
+    "title": "Tidal Core",
+    "brief": "Swim through the submerged rings. Use up and down to change depth.",
+    "trial": "swim",
+    "puzzle": "carry",
+    "log": "The transit log records a survivor leaving this sector.",
+    "id": 62
+  },
+  {
+    "realm": 7,
+    "title": "Event Horizon",
+    "brief": "Clear the relay and reach extraction before containment resets.",
+    "trial": "timer",
+    "puzzle": "carry",
+    "log": "A countdown was built into the original evacuation order.",
+    "id": 63
+  },
+  {
+    "id": 64,
+    "realm": 7,
+    "title": "The Architect",
+    "brief": "Survive the final cycle and set the law.",
+    "puzzle": "triad",
+    "log": "The Architect steps aside. The final instruction is mine.",
+    "trial": "standard"
+  }
+]

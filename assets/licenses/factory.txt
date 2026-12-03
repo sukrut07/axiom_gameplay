@@ -1,0 +1,57 @@
+Circuit Foundry – Pixel 2D Platformer Sci-Fi Factory Tileset · FREE v1.1
+by dotplays · https://dotplays.itch.io
+
+224 sprites, 16x16 pixel art, every tile and object drawn on one fixed 47-colour palette:
+  149 tiles: steel + white-lab terrain (47-blob autotile + 3 fill variants each), one-way catwalk + railing,
+     ladder (top / mid / bottom), 7 background-wall tiles, pipe and rail autotiles (16-mask)
+  13 animated tiles: conveyor belt right/left (left/mid/right/single pieces), wall fan, floor fan + updraft, 2 screens
+  28 puzzle objects/states: laser emitter (4 directions x on/off) + beams, shutter door, wall button, pressure plate,
+     piston (parts + ready-made stroke), wood/metal pushable crates, electric grate on/off, rail platforms (2 and 3 tiles),
+     checkpoint off/on, exit lift door
+  12 props, 13 icons/collectibles, 6 FX strips, 3 looping parallax layers (480x270)
+No characters: the demo uses a grey stand-in.
+
+FOLDERS
+  sprites/    PNG at 16 px master plus @2x and @4x (nearest-neighbour). Same folder layout as data/*.json paths.
+              tiles/  steel_47, lab_47 (12 x 5 atlas: 47 blob tiles, cell 47 empty, cells 48-50 fill variants),
+                      catwalk (4 x 2), ladder (3 x 1), bgwall (4 x 2), pipe_16 / rail_16 (4 x 4, atlas index = mask)
+              anim/   conveyor_r / conveyor_l (rows = left, mid, right, single; columns = 4 frames), fans, screens
+              objects/ props/ icons/ fx/  horizontal frame strips (frame size + timing in data/objects.json)
+              parallax/ far, mid, near (480 x 270, loop horizontally; @4x = 1920 x 1080)
+  data/       tiles.json    every tile with its mask, hitbox and tags (oneway, ladder, ...)
+              objects.json  every object: frame size, frames, frame_ms, anchor, hitbox, states {name: [first, count]},
+                            trigger / kill boxes, conveyor belt speed, rail_point, updraft height
+              parallax.json layer order, scroll factor 0-1, loop flags
+              level1.json   the demo level: tile letters + entities with links (plate -> laser, button -> door, ...)
+  tiled/      steel.tsx, lab.tsx (wang set "mixed" = 47-blob), pipe.tsx, rail.tsx (wang set "edge"),
+              catwalk.tsx, ladder.tsx (one-way collision + "ladder" property), bgwall.tsx,
+              conveyor_r/l.tsx (animated tiles with collision), objects.tsx (image collection: every object
+              in its resting state), level1.tmx (the demo level, parallax image layers, objects as tile objects
+              with their type + properties, so Tiled shows the real sprites)
+  godot/      circuit_foundry_tileset.tres (Godot 4): terrain set 0 Steel + Lab (Match Corners and Sides),
+              terrain set 1 Pipe + Rail (Match Sides), one-way catwalk and ladder top, animated conveyors,
+              custom data "conveyor_speed" (px/s) and "ladder" (bool).
+              The .tres uses paths relative to itself: keep godot/ and sprites/ side by side anywhere in res://
+              (e.g. copy the whole CircuitFoundry_FREE folder to res://vendor/).
+  demo/       playable demo, plain JavaScript + Canvas 2D: double-click demo/index.html.
+              Push a crate onto the belt so it drops onto a plate and cuts a laser, ride a rail platform over an
+              electric pit, use a fan updraft, keycard door, pistons, wall button, ladders, timed wall laser, exit lift.
+  palette/    palette.png, palette.json, circuit_foundry.gpl (GIMP / Aseprite) with colour names
+
+AUTOTILE
+  47-blob: bits N=1 NE=2 E=4 SE=8 S=16 SW=32 W=64 NW=128; a corner bit counts only when both sides next to it are set.
+  16-mask (pipe, rail): N=1 E=2 S=4 W=8, atlas index = mask.
+
+SPECS
+  tile 16 px · light from the top-left · PNG with real transparency
+  Unity: Pixels Per Unit 16 (32 / 64 for @2x / @4x), Filter Mode Point, Compression None, pivot (0.5, 0) for props.
+  Godot: Project Settings > Rendering > Textures > Canvas Textures > Default Texture Filter = Nearest
+         (or Texture > Filter = Nearest on your TileMapLayer); the default Linear blurs 16 px pixel art.
+         For crisp movement also enable Rendering > 2D > Snap 2D Transforms To Pixel.
+  Anchors: "bottom" = bottom centre on the tile surface, "tile" = top-left of the tile, "rail" = rail_point on the rail line.
+
+Tested in Tiled 1.12.2 and Godot 4.7.2: every wang set / terrain paints its 47 (or 16) cases correctly,
+the .tres imports with 0 errors, level1.tmx loads and renders. Please tell us if anything does not import cleanly.
+
+LITE version (2 more terrains, slopes, powered cables, colour laser gates, jump pads, teleporters, crushers,
+40+ props, 36 icons, reactor parallax, red-alert palette, 3 puzzle levels, Godot sample scene) is coming to the same page.

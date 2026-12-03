@@ -1,0 +1,47 @@
+AXIOM — The Fractured Laws
+
+CraftPix / Free Game Assets — Free Level Map Assets Pixel Art. Terrain, resized props and color-adjusted overworld composition. CraftPix file license.
+https://free-game-assets.itch.io/free-level-map-assets-pixel-art
+https://craftpix.net/file-licenses/
+
+Raou — Dark Dungeon. Selected and cropped tiles and props.
+https://raou.itch.io/dark-dun
+
+Atomic Realm — Industrial Tileset and Mine Tileset, free editions. Selected terrain cells used and resized. Attribution required.
+https://atomicrealm.itch.io/
+https://atomicrealm.itch.io/industrial-tileset
+https://atomicrealm.itch.io/mine-tileset
+
+Foozle — Sci-fi Lab tiles/traps, Cyborg and Mecha by aimen23b. Sci-Fi Lab Droids by Baldur. CC0. Sprite frames aligned and resized.
+https://foozlecc.itch.io/
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Potriel / Foozle — Eerie Space Music, tracks 01 and 02. CC0. Transcoded for playback.
+https://foozlecc.itch.io/eerie-space-music
+
+Luis Zuno / Ansimuz — Industrial Parallax (industrial environment and accompanying music), Warped Sci-Fi Lab, Space Backgrounds and Caverns. Layers scaled and tinted in-game. Industrial Parallax page lists CC BY 4.0.
+https://ansimuz.itch.io/industrial-parallax-background
+https://ansimuz.itch.io/warped-sci-fi-lab
+https://ansimuz.itch.io/space-background
+https://ansimuz.itch.io/caverns-environment
+https://creativecommons.org/licenses/by/4.0/
+
+LuizMelo — Martial Hero, Martial Hero 2, Martial Hero 3. Character sheets normalized and re-packed.
+https://luizmelo.itch.io/
+Clembod — Warrior Free Animation Set v1.3. Character sheets normalized and re-packed.
+https://clembod.itch.io/warrior-free-animation-set
+Vivinat — Sci-Fi Side-Scroller Assets. ArmorCore and background.
+https://vivinat.itch.io/sci-fi-assets
+dotplays — Circuit Foundry (free edition). Steel and catwalk tiles.
+https://dotplays.itch.io/circuit-foundry-pixel-2d-platformer-sci-fi-factory-tileset
+Omniclause — 1-Bit Sci-Fi Tileset. CC0.
+https://omniclause.itch.io/1-bit-sci-fi
+Mira Forge — Free Pixel Hit & Impact Sparks. Animated hit effects.
+https://miraforge.itch.io/free-pixel-hit-and-impact-sparks
+The Oxanium Project Authors — Oxanium typeface. SIL Open Font License 1.1.
+https://github.com/sevmeyer/oxanium
+
+AXIOM-specific HUD, sound effects, portal shader, campaign writing, room assembly and gameplay implementation were made for this project. Third-party assets remain under their respective licenses.
+
+Canopy pursuit terrain composition uses CraftPix plants and trees from Free Level Map Assets. Outdoor duel parallax uses Sunny Land by Luis Zuno / Ansimuz, scaled and layered in Godot.
+https://ansimuz.itch.io/sunny-land-pixel-game-art
