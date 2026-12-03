@@ -42,3 +42,32 @@ func _draw() -> void:
 		var px:=fposmod(i*91.7-scroll*.4+clock*(3+i%3),640)
 		var py:=fposmod(279-i*41.2-clock*(1.6+i%5),340)
 		draw_rect(Rect2(floorf(px),floorf(py),1,1),Color(.75,.93,.85,.22+.14*sin(clock+i)))
+	draw_environment()
+
+func draw_environment() -> void:
+	match realm:
+		0, 1, 2, 5:
+			# Exhaust rises from fixed vents and scrolls with the near machinery.
+			for vent in 4:
+				var x := fposmod(vent*191-scroll*.42, 764)-62
+				for puff in 5:
+					var age := fmod(clock*.38 + puff*.2 + vent*.17, 1)
+					var vapor := Color(.64,.79,.85,.12*(1-age))
+					draw_circle(Vector2(x+sin(age*4+vent)*age*9,288-age*44).round(),2+age*5,vapor)
+				var beacon := Color("#f7c48b") if fmod(clock+vent*.24,2.4)<.36 else Color("#78655c")
+				draw_rect(Rect2(roundf(x)-1,290,3,2),beacon)
+		3, 4:
+			for drip in 6:
+				var x := fposmod(drip*113-scroll*.23,668)-12
+				var phase := fmod(clock*.45+drip*.37,1)
+				if phase < .68:
+					var y := 177+pow(phase/.68,2)*115
+					draw_line(Vector2(x,y),Vector2(x,y+3),Color("#86d2d981"))
+				else:
+					var spread := (phase-.68)*26
+					draw_line(Vector2(x-spread,295),Vector2(x+spread,295),Color(.56,.83,.86,.45*(1-(phase-.68)/.32)))
+		6, 7:
+			for shard in 8:
+				var x := fposmod(shard*89-scroll*.16,682)-21
+				var y := 98+fmod(shard*37,178)+sin(clock*.6+shard)*5
+				draw_line(Vector2(x,y),Vector2(x+3,y-4),Color("#b3abd75b"),2)
