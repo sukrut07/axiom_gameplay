@@ -21,6 +21,10 @@ var shot_life := 0.0
 var attacks := 0
 var rush_time := 0.0
 var rush_dir := 1.0
+var echo_delay := 0.0
+var echo_at := Vector2.ZERO
+var difficulty: int:
+	get: return clampi(int(realm/3) - int(Profile.settings.assist),0,2)
 var slow_time := 0.0
 var history: Array[Vector2] = []
 var sample_timer := 0.0
@@ -56,6 +60,7 @@ func take_hit(amount: int, push: Vector2) -> void:
 	if hp<=0:
 		dying=true
 		shot_life=0
+		echo_delay=0
 		art.play("death")
 		destroyed.emit(position)
 		get_tree().create_timer(.62,false).timeout.connect(queue_free)
@@ -66,6 +71,7 @@ func rewind() -> void:
 		history.clear()
 		windup=false
 		shot_life=0
+		echo_delay=0
 		stun=.55
 
 func _physics_process(dt: float) -> void:
@@ -84,6 +90,10 @@ func _physics_process(dt: float) -> void:
 	if slow_time>0:
 		slow_time-=dt
 		dt*=.35
+	if echo_delay>0:
+		echo_delay-=dt
+		if echo_delay<=0 and target.position.distance_to(echo_at)<29:
+			target.hurt(echo_at)
 	var offset_to_target:=target.position-position
 	var distance:=offset_to_target.length()
 	timer-=dt
@@ -119,7 +129,12 @@ func _physics_process(dt: float) -> void:
 			if distance<(96 if boss else 48): target.hurt(position)
 			if distance>=48 or (boss and attacks%2==0):
 				shot_origin=position-Vector2(0,7)
-				shot_velocity=(target.position-shot_origin).normalized()*(120+realm*7+(35 if boss and hp<maximum/2 else 0))
+				var aim := target.position
+					if difficulty>=1: aim += target.velocity.limit_length(150)*.18
+					if boss and difficulty==2 and attacks%2==0:
+						echo_at=target.position
+						echo_delay=.85
+					shot_velocity=(aim-shot_origin).normalized()*(120+realm*7+(35 if boss and hp<maximum/2 else 0))
 				shot_life=2.1
 			windup=false
 			cooldown=1.3 if not boss else .9
@@ -150,11 +165,15 @@ func _draw() -> void:
 	if hp<maximum or boss:
 		draw_rect(Rect2(-16,y,32,2),Color("#172632"))
 		draw_rect(Rect2(-16,y,32.*hp/maximum,2),Campaign.color(realm))
+	if echo_delay>0:
+		var center := to_local(get_parent().to_global(echo_at))
+		draw_arc(center,29,0,TAU,32,Color("#ffb29d"),2)
+		draw_arc(center,29*clampf(echo_delay/.85,0,1),0,TAU,32,Color("#fbe199"),1)
 	if windup:
 		draw_arc(Vector2(0,-3),21 if not boss else 35,-PI*.8,PI*.8,20,Color("#ffae75"),1.5)
 		draw_line(Vector2(0,y-8),Vector2(0,y-13),Color("#ffca87"),2)
 	if frozen>0: draw_arc(Vector2.ZERO,24 if not boss else 40,0,TAU,24,Color("#86e8ff"),1)
 	if shot_life>0:
-		var p:=shot_origin-global_position
+		var p:=to_local(get_parent().to_global(shot_origin))
 		draw_line(p-shot_velocity.normalized()*8,p,Color("#ff8b70"),3)
 		draw_circle(p,2,Color.WHITE)
