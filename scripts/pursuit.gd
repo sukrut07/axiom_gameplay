@@ -3,6 +3,8 @@ extends Node2D
 signal completed(won: bool)
 const POSTS := [Vector2(176,111),Vector2(392,265),Vector2(524,105)]
 const EXIT := Vector2(586,259)
+var deadline := 0.0
+var guest_actor := ""
 var runner:=ActorArt.new()
 var hunters: Array[ActorArt]=[]
 var index:=0
@@ -16,7 +18,7 @@ var last_direction:=Vector2.RIGHT
 
 func _ready() -> void:
 	add_child(runner)
-	runner.equip(Campaign.ACTORS[Profile.subject])
+	runner.equip(guest_actor if guest_actor != "" else Campaign.ACTORS[Profile.subject])
 	runner.mark_playable()
 	runner.position=Vector2(68,204)
 	for p: Vector2 in [Vector2(554,157),Vector2(313,62)]:
@@ -35,6 +37,9 @@ func finish(won: bool) -> void:
 func _physics_process(dt: float) -> void:
 	if ended: return
 	elapsed+=dt
+	if deadline>0 and elapsed>=deadline:
+		finish(false)
+		return
 	grace-=dt
 	recovery-=dt
 	dash-=dt
@@ -75,5 +80,6 @@ func _draw() -> void:
 		draw_string(ConsoleUI.FONT,POSTS[i]+Vector2(-3,4),str(i+1),HORIZONTAL_ALIGNMENT_LEFT,-1,12,col)
 	draw_arc(EXIT,14+sin(elapsed*3),0,TAU,32,Color("#b1fbdc") if index==3 else Color("#60736c"),3)
 	draw_rect(Rect2(8,8,624,38),Color("#101e28ef"))
-	draw_string(ConsoleUI.FONT,Vector2(16,24),"CANOPY PURSUIT     /     SIGNALS %d / 3     /     HEALTH %d"%[index,health],HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color.WHITE)
+	var title := "CANOPY PURSUIT" if deadline<=0 else "LAST DISPATCH   %ds" % ceili(maxf(0,deadline-elapsed))
+	draw_string(ConsoleUI.FONT,Vector2(16,24),"%s     /     SIGNALS %d / 3     /     HEALTH %d"%[title,index,health],HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color.WHITE)
 	draw_string(ConsoleUI.FONT,Vector2(16,39),"Move in four directions. Dash past the hunters. "+("Reach the green exit." if index==3 else "Reach signal %d."%(index+1)),HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color("#bbdacf"))

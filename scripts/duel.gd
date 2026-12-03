@@ -3,6 +3,7 @@ extends Node2D
 signal completed(won: bool)
 var realm:=0
 var pilot_guardian:=false
+var guest_subject := -1
 var ridge:=Sprite2D.new()
 var fighter:=Subject.new()
 var rival:=Sentinel.new()
@@ -56,6 +57,8 @@ func _ready() -> void:
 	fighter.scale=Vector2.ONE*1.55
 	fighter.position=Vector2(178,270)
 	add_child(fighter)
+	if guest_subject >= 0:
+		fighter.art.equip(Campaign.ACTORS[guest_subject])
 	if pilot_guardian:
 		fighter.art.equip("boss")
 		fighter.art.position.y=15
@@ -103,7 +106,7 @@ func draw_hud(d: Node2D) -> void:
 		var x:=14+318*i
 		d.draw_rect(Rect2(x,12,295,38),Color("#101c25ef"))
 		var hp:=float(fighter.health)/fighter.max_health if i==0 else (float(rival.hp)/rival.maximum if is_instance_valid(rival) else 0.)
-		d.draw_string(ConsoleUI.FONT,Vector2(x+8,30),("Warden shell" if pilot_guardian else Campaign.SUBJECTS[Profile.subject]) if i==0 else Campaign.GUARDIANS[realm],HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color.WHITE)
+		d.draw_string(ConsoleUI.FONT,Vector2(x+8,30),("Warden shell" if pilot_guardian else Campaign.SUBJECTS[guest_subject if guest_subject >= 0 else Profile.subject]) if i==0 else Campaign.GUARDIANS[realm],HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color.WHITE)
 		d.draw_rect(Rect2(x+8,36,279,6),Color("#3a4144"))
 		d.draw_rect(Rect2(x+8,36,279*clampf(hp,0.,1.),6),Color("#b3e7bc") if i==0 else Color("#ef996a"))
 	d.draw_rect(Rect2(0,329,640,31),Color("#101c25ef"))
