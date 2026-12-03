@@ -6,6 +6,10 @@ var subject_id := 1
 var health := [9,8,7,8]
 var active := 0
 var round_no := 0
+var orders := [0,1]
+var cover_history := [0.25,0.25]
+var arena_clock := 0.0
+var last_volley := "Read the orders. Attack an enemy or cover either ally."
 var guard := [false,false]
 var lamps := [false,true,false,true,false]
 var evidence := {}
@@ -14,6 +18,7 @@ var done := false
 
 func _ready() -> void:
 	super()
+	if subject_id==1: plan_round()
 	if subject_id==2 and forecast>0:
 		# Scramble with legal moves, so every shift still has a solution.
 		for i in range(forecast-1,forecast+2): lamps[i]=not lamps[i]
@@ -22,7 +27,7 @@ func _ready() -> void:
 func refresh() -> void:
 	clear()
 	box(0,0,640,360,Color("#0d1a24bf"))
-	header(CrewStory.GENRES[subject_id].to_upper(),CrewStory.TITLES[subject_id])
+	header(ShiftWeather.NAMES[forecast].to_upper()+"   /   "+CrewStory.GENRES[subject_id].to_upper(),CrewStory.TITLES[subject_id])
 	match subject_id:
 		1: draw_bout()
 		2: draw_circuit()
@@ -37,6 +42,11 @@ func finish(won: bool) -> void:
 func draw_bout() -> void:
 	var names := ["Vanguard","Ronin","Latch","Bolt"]
 	var sheets := ["warrior","hero","machine","droid"]
+	var roof := Rooftop.new()
+	roof.forecast=forecast
+	roof.elapsed=arena_clock
+	add_child(roof)
+	move_child(roof,1)
 	for i in 4:
 		var x := 64+i*156
 		var sprite := ActorArt.new()
@@ -47,35 +57,57 @@ func draw_bout() -> void:
 		sprite.flip_h = i>=2
 		sprite.modulate.a = 1.0 if health[i]>0 else .22
 		if i == active: sprite.mark_playable()
+		box(x-43,174,113,22,Color("#101c29dd"))
 		label("%s   %d HP" % [names[i],health[i]],x-41,174,138,26,13)
-	var target := enemy_target()
-	label("Round %d   ·   %s acts. Enemy orders target %s." % [round_no+1,names[active],names[target]],20,214,600,32,16,AMBER)
-	label("Latch hits for 3, Bolt for 2. Cover absorbs either attack for the round.",20,247,605,30,13,DIM)
-	button("Hit Latch",22,296,137,29,act.bind(2),false,health[2]<=0)
-	button("Hit Bolt",173,296,137,29,act.bind(3),false,health[3]<=0)
-	button("Cover "+names[target],324,296,211,29,act.bind(-1))
+	var intent := PackedStringArray()
+	var power := volley_power()
+	for i in 2:
+		if health[i+2]>0: intent.append("%s → %s (%d)" % [names[i+2],names[orders[i]],power[i]])
+	label("Round %d   ·   %s acts   ·   %s"%[round_no+1,names[active],ShiftWeather.NAMES[forecast]],20,201,600,25,15,AMBER)
+	label("Orders    "+"      ".join(intent),20,229,605,26,15,PAPER)
+	label(last_volley,20,256,610,30,12,DIM)
+	button("Hit Latch",20,301,139,29,act.bind(2),false,health[2]<=0)
+	button("Hit Bolt",171,301,139,29,act.bind(3),false,health[3]<=0)
+	button("Cover Vanguard",322,301,143,29,act.bind(-1),false,health[0]<=0 or guard[0])
+	button("Cover Ronin",477,301,141,29,act.bind(-2),false,health[1]<=0 or guard[1])
 
-func enemy_target() -> int:
-	var target := round_no%2
-	return target if health[target]>0 else 1-target
+func _process(dt: float) -> void:
+	arena_clock+=dt
+
+func volley_power() -> Array:
+	var bolt: int=[2,1,3,2][forecast]
+	return [3 if health[2]>0 else 0,bolt if health[3]>0 else 0]
+
+func plan_round() -> void:
+	orders=RoofOrders.choose(health,volley_power(),cover_history)
 
 func act(target: int) -> void:
 	if done: return
-	if target == -1:
-		guard[enemy_target()] = true
+	if target<0:
+		var ally := -target-1
+		if ally>1 or health[ally]<=0 or guard[ally]: return
+		guard[ally]=true
 	else:
-		health[target] = maxi(0,health[target]-(3 if active==0 else 2))
+		if target not in [2,3] or health[target]<=0: return
+		health[target]=maxi(0,health[target]-(3 if active==0 else 2))
 	if health[2]+health[3]==0: finish(true); return
 	if active==0 and health[1]>0:
 		active=1
 	else:
-		var aimed := enemy_target()
-		if not guard[aimed]:
-			health[aimed]=maxi(0,health[aimed]-(3 if health[2]>0 else 0)-(2 if health[3]>0 else 0))
+		var power := volley_power()
+		var hits := [0,0]
+		for enemy in 2:
+			var aimed: int=orders[enemy]
+			if not guard[aimed]: hits[aimed]+=power[enemy]
+		for ally in 2:
+			health[ally]=maxi(0,health[ally]-hits[ally])
+			cover_history[ally]=.65*cover_history[ally]+.35*int(guard[ally])
+		last_volley="Last volley    Vanguard −%d HP    ·    Ronin −%d HP"%hits
 		if health[0]+health[1]==0: finish(false); return
 		round_no+=1
 		guard=[false,false]
 		active=0 if health[0]>0 else 1
+		plan_round()
 	refresh()
 
 func draw_circuit() -> void:
