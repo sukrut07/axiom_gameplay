@@ -29,12 +29,13 @@ func run() -> void:
 	app.title()
 	await snap("title")
 	await operations_checks()
+	await crew_checks()
 	await opening_walkthrough()
 	Profile.new_run()
 	app.world_map()
 	await snap("map")
 	app.subjects(false)
-	for i in 5: app.preview_subject(i)
+	for i in Campaign.SUBJECTS.size(): app.preview_subject(i)
 	app.research()
 	app.settings()
 	app.change_tab(1)
@@ -211,4 +212,82 @@ func operations_checks() -> void:
 		arena.rival.take_hit(100,Vector2.RIGHT)
 		for tick in 35: await get_tree().physics_frame
 		check(app.mode=="op_result","Arena result missing")
+	app.title()
+
+func crew_checks() -> void:
+	app.operations()
+	app.open_crew("operations")
+	var book: CrewLog = app.crew_log
+	for i in Campaign.ACTORS.size():
+		book.brief(i)
+		book.brief(i,true)
+		book.start()
+		await get_tree().physics_frame
+		match i:
+			0:
+				var bell: BellTrial = book.encounter
+				await snap("crew-bells")
+				var next_flip := 0
+				for tick in 500:
+					if not is_instance_valid(bell) or bell.finished: break
+					var dest: Vector2 = BellTrial.BELLS[bell.rung]
+					var dx := dest.x-bell.runner.position.x
+					var key := "right" if dx*bell.runner.gravity.y>0 else "left"
+					Input.action_release("right")
+					Input.action_release("left")
+					if absf(dx)>2: Input.action_press(key)
+					var flip := (bell.rung==0 and absf(dx)<8 and bell.runner.gravity.y>0) or (bell.rung==1 and bell.runner.gravity.y<0) or (bell.rung==2 and bell.runner.gravity.y>0)
+					if flip and tick>=next_flip:
+						Input.action_press("gravity")
+						next_flip = tick+10
+					await get_tree().physics_frame
+					Input.action_release("gravity")
+				Input.action_release("left")
+				Input.action_release("right")
+			1:
+				var bout: CrewTable = book.encounter
+				await snap("crew-tactics")
+				while not bout.done: bout.act(2 if bout.health[2]>0 else 3)
+			2:
+				var console: CrewTable = book.encounter
+				for breaker in [0,2,4]: console.flip(breaker)
+			3:
+				var maze: ArchiveMaze = book.encounter
+				await snap("crew-maze")
+				for dir in "RRDDLLDDDDUURRDDRRRRUULLRRDDRRRRRRUUUUUU":
+					maze.move_cell({"R":Vector2i.RIGHT,"L":Vector2i.LEFT,"U":Vector2i.UP,"D":Vector2i.DOWN}[dir])
+				check(Profile.secrets.has("ariadne"),"Maze field note missing")
+			4:
+				var race: GrovePursuit = book.encounter
+				race.elapsed=race.deadline
+				await get_tree().physics_frame
+				await get_tree().process_frame
+				check(not Profile.crew_clears.has("4"),"Timed failure recruited a subject")
+				book.start()
+				race=book.encounter
+				await get_tree().physics_frame
+				for point in GrovePursuit.POSTS:
+					race.runner.position=point
+					await get_tree().physics_frame
+				race.runner.position=GrovePursuit.EXIT
+			5:
+				var ledger: CrewTable=book.encounter
+				ledger.verdict(true)
+				check(not ledger.done,"Ledger accepted a verdict without testimony")
+				for who in ["courier","engineer","seal"]: ledger.interview(who)
+				ledger.verdict(true)
+			6:
+				var duel: GuardianDuel=book.encounter
+				check(duel.guest_subject==6,"Crossing duel used the wrong guest")
+				duel.rival.take_hit(100,Vector2.RIGHT)
+				for tick in 35: await get_tree().physics_frame
+		for frame in 3: await get_tree().physics_frame
+		check(book.screen=="report" and Profile.crew_clears.has(str(i)), "Missing crew clear %d"%i)
+		check(Profile.can_select(i), "Crew subject still locked %d"%i)
+	var points_before:=Profile.points
+	Profile.complete_story(6)
+	check(Profile.points==points_before,"Repeated crew reward")
+	book.catalog()
+	await snap("crew-log")
+	book.back()
 	app.title()
