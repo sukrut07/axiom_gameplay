@@ -168,6 +168,20 @@ func opening_walkthrough() -> void:
 	check(app.mode=="results","Opening chamber did not clear with normal movement")
 
 func operations_checks() -> void:
+	app.world_map()
+	app.begin_freight()
+	var yard: FreightYard = app.ui.get_child(0)
+	await snap("night-freight")
+	var points_before := Profile.points
+	var already_cleared := Profile.cleared_operations.has("-2")
+	yard.finish(true)
+	for tick in 3: await get_tree().physics_frame
+	check(app.mode == "op_result", "Freight extraction report missing")
+	check(Profile.points == points_before + (0 if already_cleared else 2), "Incorrect freight reward")
+	app.begin_freight()
+	(app.ui.get_child(0) as FreightYard).finish(true)
+	for tick in 3: await get_tree().physics_frame
+	check(Profile.points == points_before + (0 if already_cleared else 2), "Freight replay awarded extra research")
 	app.operations()
 	app.begin_pursuit()
 	var hunt: GrovePursuit=app.ui.get_child(0)
