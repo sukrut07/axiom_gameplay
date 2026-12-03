@@ -21,10 +21,26 @@ func catalog() -> void:
 		var suffix := "   ✓" if Profile.crew_clears.has(str(i)) else ""
 		button("%02d   %s%s" % [i+1,CrewStory.TITLES[i],suffix],x,y,289,25,brief.bind(i))
 		label(Campaign.SUBJECTS[i]+"   ·   "+CrewStory.GENRES[i],x+4,y+26,285,18,10,DIM)
-	label("Field notes   %d / 2" % Profile.secrets.size(),24,284,200,24,13,AMBER)
+	button("Field notes   %d / 2" % Profile.secrets.size(),22,280,166,26,field_notes)
 	if Profile.crew_clears.size()==7:
 		label("All passengers accounted for. The night ferry can go home.",211,279,400,35,13,ACCENT,true)
 	button("Back",21,319,100,26,func(): closed.emit())
+	focus_first()
+
+func field_notes() -> void:
+	clear()
+	screen="notes"
+	box(0,0,640,360,Color("#101b29df"))
+	header("PERSONAL EFFECTS", "Field notes")
+	var notes := [
+		["newton","Service apple","Newton's note: the apple insists that the ceiling fell first.","A loose object was logged above the service bells."],
+		["ariadne","Ariadne's spool","Someone wound the return journey around the handle.","A thread disappears between two shelves in the salt archive."]
+	]
+	for i in notes.size():
+		var found := Profile.secrets.has(notes[i][0])
+		label(notes[i][1] if found else "Unclaimed effect",24,85+i*86,590,28,18,AMBER)
+		label(notes[i][2] if found else notes[i][3],24,118+i*86,586,45,15,PAPER,true)
+	button("Crew stories",24,296,149,30,catalog)
 	focus_first()
 
 func brief(index: int, reply := false) -> void:
