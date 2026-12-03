@@ -27,6 +27,7 @@ var settings_tab:=0
 var settings_return:="title"
 var splash_time:=.9
 var selected_level:=1
+var crew_log: CrewLog
 var credits_return:="title"
 var focus_return:=""
 var option_action:=""
@@ -101,7 +102,8 @@ func title() -> void:
 
 func continue_run() -> void:
 	if not Profile.started:
-		Profile.new_run()
+		Profile.started = true
+		Profile.save()
 		introduction()
 	elif not Profile.checkpoint.is_empty():
 		transit(int(Profile.checkpoint.id),true)
@@ -351,6 +353,7 @@ func subject_card() -> void:
 	var req: String=CrewStory.TITLES[selected_subject]
 	if not CrewStory.LEGACY[selected_subject].is_empty(): req += " or " + CrewStory.LEGACY[selected_subject]
 	ui.label("Available" if allowed else req,368,225,260,44,12,UI.AMBER,true)
+	ui.button("Crew stories",180,315,140,26,open_crew.bind("subjects"))
 	ui.button("Preview strike",203,260,135,25,func(): art_preview.play("attack"); art_preview.frame=0)
 	ui.button("Select subject",369,273,162,30,select_subject,true,not allowed)
 	ui.button("Back",22,317,93,26,introduction if previous=="intro" else world_map)
@@ -553,6 +556,7 @@ func _input(event: InputEvent) -> void:
 			"play": pause_menu()
 			"pause","compiler","transmission": show_hud()
 			"title": confirm("quit")
+			"crew": crew_log.back()
 			"operations": title()
 			"duel","pursuit","freight","op_result": operations()
 			"confirm": cancel_confirm()
@@ -600,7 +604,8 @@ func operations() -> void:
 		var y:=110+int(i/2)*39
 		ui.button(Campaign.GUARDIANS[i],x,y,290,28,duel_brief.bind(i))
 	ui.button("Canopy pursuit",20,292,174,30,begin_pursuit,true)
-	ui.button("Night freight",204,292,165,30,begin_freight)
+	ui.button("Night freight",199,292,129,30,begin_freight)
+	ui.button("Crew stories",337,292,128,30,open_crew.bind("operations"))
 	ui.button("Back to title",477,294,136,28,title)
 	ui.focus_first()
 
@@ -655,3 +660,9 @@ func operation_result(won: bool,index: int) -> void:
 	ui.button("Replay",26,292,132,32,replay,true)
 	ui.button("Operations",173,292,132,32,operations)
 	ui.focus_first()
+
+func open_crew(origin: String) -> void:
+	page("crew",3)
+	crew_log = CrewLog.new()
+	ui.add_child(crew_log)
+	crew_log.closed.connect(subject_card if origin=="subjects" else operations)
