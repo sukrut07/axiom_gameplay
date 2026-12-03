@@ -24,7 +24,11 @@ var rush_dir := 1.0
 var echo_delay := 0.0
 var echo_at := Vector2.ZERO
 var difficulty: int:
-	get: return clampi(int(realm/3) - int(Profile.settings.assist),0,2)
+	get: return attack_tier(realm)
+
+static func attack_tier(realm_index: int) -> int:
+	return clampi(int(realm_index/3) - int(Profile.settings.assist),0,2)
+
 var slow_time := 0.0
 var history: Array[Vector2] = []
 var sample_timer := 0.0
@@ -167,8 +171,9 @@ func _draw() -> void:
 		draw_rect(Rect2(-16,y,32.*hp/maximum,2),Campaign.color(realm))
 	if echo_delay>0:
 		var center := to_local(get_parent().to_global(echo_at))
-		draw_arc(center,29,0,TAU,32,Color("#ffb29d"),2)
-		draw_arc(center,29*clampf(echo_delay/.85,0,1),0,TAU,32,Color("#fbe199"),1)
+		var radius := 29.0 / absf(scale.x)
+		draw_arc(center,radius,0,TAU,32,Color("#ffb29d"),2)
+		draw_arc(center,radius*clampf(echo_delay/.85,0,1),0,TAU,32,Color("#fbe199"),1)
 	if windup:
 		draw_arc(Vector2(0,-3),21 if not boss else 35,-PI*.8,PI*.8,20,Color("#ffae75"),1.5)
 		draw_line(Vector2(0,y-8),Vector2(0,y-13),Color("#ffca87"),2)
