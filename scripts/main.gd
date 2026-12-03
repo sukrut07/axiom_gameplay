@@ -132,6 +132,7 @@ func world_map() -> void:
 		var p:Vector2=MAP_POS[i]+Vector2(10,71)
 		var b:=ui.button("%02d"%(i+1),p.x-14,p.y-9,29,19,realm_card.bind(i),i==latest,i>latest)
 		b.tooltip_text=Campaign.REALMS[i]
+	ui.button("Night freight",269,284,124,22,begin_freight)
 	ui.label("NEXT SIGNAL",20,268,125,16,9,UI.ACCENT)
 	ui.label(Campaign.REALMS[latest],20,285,312,26,19)
 	ui.label("Research points   %d"%Profile.points,397,283,220,26,13,UI.AMBER)
@@ -552,7 +553,7 @@ func _input(event: InputEvent) -> void:
 			"pause","compiler","transmission": show_hud()
 			"title": confirm("quit")
 			"operations": title()
-			"duel","pursuit","op_result": operations()
+			"duel","pursuit","freight","op_result": operations()
 			"confirm": cancel_confirm()
 			"settings": settings_back()
 			"credits","map","intro": title()
@@ -591,13 +592,14 @@ func request_close() -> void:
 func operations() -> void:
 	page("operations",3)
 	Sound.track("explore")
-	ui.header("FIELD OPERATIONS   /   %d OF 9 CLEARED"%Profile.cleared_operations.size(),"Guardian duels")
-	ui.label("Choose a guardian to enter its arena. Each first victory earns 2 research points.",21,72,600,25,12,UI.DIM)
+	ui.header("FIELD OPERATIONS   /   %d OF 10 CLEARED"%Profile.cleared_operations.size(),"Field operations")
+	ui.label("Choose a duel or a field assignment. Each first victory earns 2 research points.",21,72,600,25,12,UI.DIM)
 	for i in 8:
 		var x:=20+(i%2)*303
 		var y:=110+int(i/2)*39
 		ui.button(Campaign.GUARDIANS[i],x,y,290,28,duel_brief.bind(i))
 	ui.button("Canopy pursuit",20,292,174,30,begin_pursuit,true)
+	ui.button("Night freight",204,292,165,30,begin_freight)
 	ui.button("Back to title",477,294,136,28,title)
 	ui.focus_first()
 
@@ -627,16 +629,28 @@ func begin_pursuit() -> void:
 	ui.add_child(hunt)
 	hunt.completed.connect(operation_result.bind(-1),CONNECT_DEFERRED)
 
+func begin_freight() -> void:
+	page("freight",1)
+	ui.clear()
+	var yard:=FreightYard.new()
+	ui.add_child(yard)
+	yard.completed.connect(operation_result.bind(-2),CONNECT_DEFERRED)
+
 func operation_result(won: bool,index: int) -> void:
-	if mode not in ["duel","pursuit"]: return
+	if mode not in ["duel","pursuit","freight"]: return
 	page("op_result",maxi(index,0))
 	Sound.track("explore")
 	ui.header("FIELD REPORT","Signal recovered" if won else "Signal lost")
 	var report: String="The relay chain is live. The rescue team can cross the canopy." if index<0 else GuardianLore.AFTER[index]
+	if index == -2:
+		report = "The lift clears the flood line. Your engineer brings the night grid back online."
 	ui.label(report if won else "Your signal faded. Restart the encounter to try another approach.",26,101,566,114,20,UI.PAPER,true)
 	if won:
 		var earned:=Profile.award_operation(index)
 		ui.label("+2 research points" if earned else "Previously cleared",26,238,560,24,13,UI.ACCENT)
-	ui.button("Replay",26,292,132,32,begin_pursuit if index<0 else begin_duel.bind(index),true)
+	var replay := begin_duel.bind(index)
+	if index == -1: replay = begin_pursuit
+	if index == -2: replay = begin_freight
+	ui.button("Replay",26,292,132,32,replay,true)
 	ui.button("Operations",173,292,132,32,operations)
 	ui.focus_first()
