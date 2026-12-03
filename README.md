@@ -2,12 +2,16 @@
 
 A 2D action-puzzle platformer built in **Godot Standard 4.7.1** (`GL Compatibility`). In 2097, the Reality Compiler fractures AXIOM Industries into eight realms governed by altered physical laws. Follow EULER and Subject 07 across 64 chambers, rewrite local physics, recover lost testimonies, and set the final law.
 
+The [game design document](gdd.md) covers the cast, rules, recruitment routes, enemy tiers, Easter eggs and endings.
+
 ## Features
 
 - **Eight-Realm Campaign (64 Chambers)**: Progress through *Containment Facility*, *Circuit Foundry*, *Inverted Sector*, *Hollow Depths*, *Forgotten Vault*, *Machine Dominion*, *Null Dimension*, and *Singularity* across `standard`, `press`, `swim`, `flight`, and `timer` trials. Every eighth chamber culminates in a realm guardian encounter. See the [Campaign Atlas](CAMPAIGN.md) for the full chamber list.
 - **Reality Compiler (17 Laws)**: Unlock and cast local physics manipulations — including `Gravity flip`, directional gravity, `Zero gravity`, `Gravity well`, `Attract`, `Repel`, cargo mass shifts, friction/elasticity tweaks, `Freeze`, `Rewind`, `Slow field`, and `Phase shift` — via the Compiler overlay (`Tab`) or direct hotkeys.
-- **Subject Vault & Research Upgrades**: Unlock five playable subjects (*The Ronin*, *The Vanguard*, *The Automaton*, *The Revenant*, and *The Original*) and invest research points into four upgrade branches (*Reinforced shell*, *Field extension*, *Energy recovery*, and *Temporal lattice*).
+- **Subject Vault & Research Upgrades**: Recruit seven playable subjects through their crew accounts, including the Lamplighter and Ferryman, and invest research points into four upgrade branches (*Reinforced shell*, *Field extension*, *Energy recovery*, and *Temporal lattice*).
 - **Checkpoint Intercom & Three Endings**: Midway checkpoints persist room seed, position, and relay state, and host branching transmissions powered by **Godot Dialogue Manager 4.2.0** (`story/intercom.dialogue`). Completing Chamber 64 unlocks three endings: *Restoration*, *Liberation*, and *Singularity*.
+- **Crew stories**: Open the log from Field Operations or the Subject Vault. Seven linked accounts span a gravity-reversal platformer, single-player 2v2 tactics, a circuit puzzle, a keyed maze, a timed pursuit, a witness investigation and a guardian challenge. A first clear makes the guest selectable and awards two research. The Ronin starts unlocked.
+- **Guardian difficulty**: Later realms add leading fire and telegraphed echo blasts. Assist reduces the attack tier.
 - **Field Operations**: Launch standalone operations from the title screen:
   - **Night Freight** is an isometric rescue mission accessible from the Fracture Map or Field Operations. Restore the grid to extend two bridges, collect the engineer at the bay, and escort them across the freight lane to the lift. Move with your directional bindings and interact at each stop. The first extraction earns two research points.
   - **Canopy Pursuit**: Four-directional movement and dash while activating three numbered signals in order and evading two hunter droids (the second leads ahead of your motion).

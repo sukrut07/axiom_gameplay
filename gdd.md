@@ -72,7 +72,7 @@ After chamber 64, **Restoration** reconnects the realms and preserves the public
 
 ## Field notes and references — spoilers
 
-In the bell room, approach the apple near the left ceiling and interact to read Newton's objection. A small spool in the archive's southwest dead end records Ariadne's route home. Both discoveries persist, appear in the crew log's field-note count and carry no unlock requirement. The rain, forged seal and passenger list recur across the freight rescue, Lamplighter interviews and Ferryman's ending.
+In the bell room, approach the apple near the left ceiling and interact to read Newton's objection. A small spool in the archive's southwest dead end records Ariadne's route home. Both discoveries persist, can be reread in the crew log's Field notes and carry no unlock requirement. The rain, forged seal and passenger list recur across the freight rescue, Lamplighter interviews and Ferryman's ending.
 
 ## Presentation, sound and accessibility
 
