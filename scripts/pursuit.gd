@@ -17,6 +17,7 @@ var last_direction:=Vector2.RIGHT
 func _ready() -> void:
 	add_child(runner)
 	runner.equip(Campaign.ACTORS[Profile.subject])
+	runner.mark_playable()
 	runner.position=Vector2(68,204)
 	for p: Vector2 in [Vector2(554,157),Vector2(313,62)]:
 		var d:=ActorArt.new()

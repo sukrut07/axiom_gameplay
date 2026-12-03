@@ -52,6 +52,7 @@ func _ready() -> void:
 	add_child(collider)
 	add_child(art)
 	art.equip(Campaign.ACTORS[Profile.subject])
+	art.mark_playable()
 	strike_arc.texture=preload("res://assets/effects/power_arc.png")
 	strike_arc.hframes=7
 	strike_arc.hide()

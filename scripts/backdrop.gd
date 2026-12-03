@@ -42,6 +42,7 @@ func _draw() -> void:
 		var px:=fposmod(i*91.7-scroll*.4+clock*(3+i%3),640)
 		var py:=fposmod(279-i*41.2-clock*(1.6+i%5),340)
 		draw_rect(Rect2(floorf(px),floorf(py),1,1),Color(.75,.93,.85,.22+.14*sin(clock+i)))
+	draw_high_layers()
 	draw_environment()
 
 func draw_environment() -> void:
@@ -71,3 +72,18 @@ func draw_environment() -> void:
 				var x := fposmod(shard*89-scroll*.16,682)-21
 				var y := 98+fmod(shard*37,178)+sin(clock*.6+shard)*5
 				draw_line(Vector2(x,y),Vector2(x+3,y-4),Color("#b3abd75b"),2)
+
+func draw_high_layers() -> void:
+	# Keep passing silhouettes above the playable corridor.
+	for band in 2:
+		for i in 4:
+			var x := fposmod(i*193 - scroll*(.12+.16*band) + clock*(3+band*2), 772)-82
+			var y := 84.0 + band*38 + sin(clock*.4+i)*2
+			if realm in [0,1,2,5]:
+				draw_line(Vector2(x-11,y-4),Vector2(x+11,y-4),Color("#687b883f"),1)
+				draw_rect(Rect2(x-6,y-3,12,4),Color("#29384999"))
+				draw_rect(Rect2(x+4,y,2,1),Color("#dcae81ac"))
+			elif realm in [3,4]:
+				draw_arc(Vector2(x,y),17,PI*1.1,PI*1.7,8,Color("#93c4bc29"),2)
+			else:
+				draw_line(Vector2(x,y),Vector2(x+8+band*5,y-4),Color("#c4c3e14a"),1)

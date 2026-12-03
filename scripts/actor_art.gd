@@ -29,3 +29,8 @@ func pose(state: String) -> void:
 		state = {"dash":"run","crouch":"idle","wall":"fall"}.get(state,"idle")
 	if not sprite_frames.has_animation(state): state="idle"
 	if animation != state: play(state)
+
+func mark_playable() -> void:
+	var outline := ShaderMaterial.new()
+	outline.shader = preload("res://shaders/subject_rim.gdshader")
+	material = outline
