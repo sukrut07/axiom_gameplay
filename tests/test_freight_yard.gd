@@ -57,3 +57,34 @@ func test_truck_damage_has_recovery_and_ends_operation_once() -> void:
 	yard.finish(true)
 	assert_signal_emitted_with_parameters(yard, "completed", [false])
 	assert_signal_emit_count(yard, "completed", 1)
+
+func test_both_vehicles_board_steer_park_and_transport_the_engineer() -> void:
+	for i in 2:
+		yard.pilot=yard.parking[i]
+		yard.toggle_vehicle()
+		assert_eq(yard.vehicle,i)
+		var start:=yard.pilot
+		Input.action_press("right")
+		for frame in 12: yard._physics_process(1.0/60)
+		Input.action_release("right")
+		assert_ne(yard.pilot,start)
+		assert_eq(yard.parking[i],yard.pilot)
+		yard.toggle_vehicle()
+		assert_eq(yard.vehicle,-1)
+	yard.stage=2
+	yard.partner=yard.pilot
+	yard.toggle_vehicle()
+	assert_true(yard.passenger)
+	await get_tree().process_frame
+	yard._physics_process(.01)
+	assert_eq(yard.partner,yard.pilot)
+	yard.toggle_vehicle()
+	assert_false(yard.passenger)
+
+func test_car_cannot_drive_across_an_unpowered_bridge() -> void:
+	yard.vehicle=0
+	yard.pilot=Vector2(3,2)
+	Input.action_press("right")
+	Input.action_press("down")
+	for i in 90: yard._physics_process(1.0/60)
+	assert_lt(yard.pilot.x,3.51)
