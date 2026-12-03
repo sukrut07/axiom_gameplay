@@ -17,6 +17,7 @@ func _ready() -> void:
 
 func refresh() -> void:
 	clear()
+	box(0,0,640,360,Color("#0d1a24bf"))
 	header(CrewStory.GENRES[subject_id].to_upper(),CrewStory.TITLES[subject_id])
 	match subject_id:
 		1: draw_bout()

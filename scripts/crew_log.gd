@@ -11,6 +11,7 @@ func _ready() -> void:
 
 func catalog() -> void:
 	clear()
+	box(0,0,640,360,Color("#101b29d8"))
 	screen = "catalog"
 	Sound.track("explore")
 	header("EVACUATION MANIFEST   /   %d OF 7 ACCOUNTS" % Profile.crew_clears.size(),"Crew stories")
@@ -30,6 +31,7 @@ func brief(index: int, reply := false) -> void:
 	chapter=index
 	screen="brief"
 	clear()
+	box(0,0,640,360,Color("#101b29df"))
 	var call: Array=CrewStory.CALLS[index]
 	header("%s   /   RECORDED CALL" % CrewStory.GENRES[index].to_upper(),CrewStory.TITLES[index])
 	var portrait := ActorArt.new()
@@ -49,6 +51,7 @@ func brief(index: int, reply := false) -> void:
 func start() -> void:
 	clear()
 	screen="play"
+	box(0,0,640,360,Color("#101b2959"))
 	match chapter:
 		0: encounter=BellTrial.new()
 		1,2,5:
@@ -74,6 +77,7 @@ func report(won: bool, source: Node) -> void:
 	screen="report"
 	clear()
 	Sound.track("explore")
+	box(0,0,640,360,Color("#101b29df"))
 	header("RECOVERED ACCOUNT" if won else "INTERRUPTED ACCOUNT",CrewStory.TITLES[chapter])
 	if won:
 		var first:=not Profile.crew_clears.has(str(chapter))

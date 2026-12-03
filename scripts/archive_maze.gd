@@ -68,6 +68,7 @@ func _draw() -> void:
 			var rect := Rect2(ORIGIN+Vector2(cell)*CELL,CELL-Vector2.ONE)
 			var symbol: String = MAP[y][x]
 			draw_rect(rect,Color("#484359") if symbol=="#" else Color("#172734"))
+			if symbol=="#": draw_texture_rect(preload("res://assets/terrain/vault.png"),rect,true,Color("#8c85ac"))
 			if symbol=="#": draw_line(rect.position+Vector2(2,4),rect.position+Vector2(29,4),Color("#686078"))
 			if visited.has(cell): draw_circle(rect.get_center(),2,Color("#899a9b"))
 			if symbol=="K" and not key_found: draw_string(ConsoleUI.FONT,at(cell)-Vector2(8,0),"KEY",HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color("#ffd58e"))

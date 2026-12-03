@@ -665,6 +665,7 @@ func operation_result(won: bool,index: int) -> void:
 
 func open_crew(origin: String) -> void:
 	page("crew",3)
+	ui.clear()
 	crew_log = CrewLog.new()
 	ui.add_child(crew_log)
 	crew_log.closed.connect(subject_card if origin=="subjects" else operations)
