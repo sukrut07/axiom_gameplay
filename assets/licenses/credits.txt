@@ -45,3 +45,8 @@ AXIOM-specific HUD, sound effects, portal shader, campaign writing, room assembl
 
 Canopy pursuit terrain composition uses CraftPix plants and trees from Free Level Map Assets. Outdoor duel parallax uses Sunny Land by Luis Zuno / Ansimuz, scaled and layered in Godot.
 https://ansimuz.itch.io/sunny-land-pixel-game-art
+
+Night Freight
+Original isometric courier and engineer sprites, dock layout and ambient effects created for AXIOM.
+Optional yard art uses Atomic Realm industrial and mine tiles, an Omniclause monitor and CraftPix Power Station scenery.
+PurpleMountains.png comes from the supplied Platformer.zip. The dump truck comes from the supplied truck asset.rar. Neither archive supplied a license file establishing redistribution rights. These optional source images are installed locally. See README.md for archive mapping.

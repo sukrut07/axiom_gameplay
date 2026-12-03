@@ -9,8 +9,29 @@ A 2D action-puzzle platformer built in **Godot Standard 4.7.1** (`GL Compatibili
 - **Subject Vault & Research Upgrades**: Unlock five playable subjects (*The Ronin*, *The Vanguard*, *The Automaton*, *The Revenant*, and *The Original*) and invest research points into four upgrade branches (*Reinforced shell*, *Field extension*, *Energy recovery*, and *Temporal lattice*).
 - **Checkpoint Intercom & Three Endings**: Midway checkpoints persist room seed, position, and relay state, and host branching transmissions powered by **Godot Dialogue Manager 4.2.0** (`story/intercom.dialogue`). Completing Chamber 64 unlocks three endings: *Restoration*, *Liberation*, and *Singularity*.
 - **Field Operations**: Launch standalone operations from the title screen:
+  - **Night Freight** is an isometric rescue mission accessible from the Fracture Map or Field Operations. Restore the grid to extend two bridges, collect the engineer at the bay, and escort them across the freight lane to the lift. Move with your directional bindings and interact at each stop. The first extraction earns two research points.
   - **Canopy Pursuit**: Four-directional movement and dash while activating three numbered signals in order and evading two hunter droids (the second leads ahead of your motion).
   - **Guardian Dossiers**: Eight replayable arena duels. Fight as your selected subject or pilot the **Warden shell**, using timed parries and `Down` + Strike heavy blows (20 energy, 5 damage) to interrupt guardian windups.
+
+### Night Freight artwork
+
+The checkout includes the courier and engineer sprite sheets and a playable yard. To reproduce the local build’s textured quays, mountain horizon, station skyline, animated monitor and dump truck, place the following six supplied archives in one directory and run the importer before opening Godot. It reads selected PNGs. Python 3 and a RAR-capable `bsdtar` are required for this step.
+
+```sh
+python3 tools/import_yard.py "$HOME/Downloads"
+godot --headless --editor --import
+```
+
+| Archive | In-game use |
+| --- | --- |
+| `[FREE] Industrial Tileset.zip` | East quay steel decking |
+| `[FREE] Mine Tileset.zip` | West quay surface |
+| `1-Bit-Sci-Fi(Omniclause).zip` | Animated breaker terminal |
+| `Platformer.zip` | Distant mountains |
+| `Power-Station-Free-Tileset-Pixel-Art.zip` | Night skyline layers and terminal cabinet |
+| `truck asset.rar` | Moving dump truck in the marked freight lane |
+
+The importer stores publisher artwork in the Git-ignored `assets/yard_local/` directory. Godot includes installed artwork when exporting the game. Check the original publishers’ terms before distributing a build with these optional files. The supplied `Mythic.zip` contains a macOS application and is outside the art import workflow.
 
 ## Controls
 
@@ -65,7 +86,7 @@ Run the automated checks from the project root after importing resources:
 # 1. Import resources (required on fresh clones before headless runs)
 godot --headless --editor --import --quit
 
-# 2. Run GUT unit tests (campaign structure and trial coverage)
+# 2. Run GUT tests (campaign structure, trial coverage and freight rescue)
 godot --headless -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit
 
 # 3. Run the 64-chamber & Field Operations smoke test (isolated test save)
