@@ -50,3 +50,10 @@ Night Freight
 Original isometric courier and engineer sprites, dock layout and ambient effects created for AXIOM.
 Optional yard art uses Atomic Realm industrial and mine tiles, an Omniclause monitor and CraftPix Power Station scenery.
 PurpleMountains.png comes from the supplied Platformer.zip. The dump truck comes from the supplied truck asset.rar. Neither archive supplied a license file establishing redistribution rights. These optional source images are installed locally. See README.md for archive mapping.
+
+Lamplighter adapts Warrior (Animated Character | Isometric) by Jana Ochse (2D!PIXX), www.2dpixx.de.
+https://opengameart.org/content/warrior-animated-character-isometric
+Ferryman adapts Skeleton Warrior by Clint Bellanger, with a sword based on Misha's concept.
+https://opengameart.org/content/skeleton-warrior-0
+Both sheets are licensed CC BY 3.0, https://creativecommons.org/licenses/by/3.0/
+AXIOM selects directional rows, scales frames and repacks them for the platformer.
