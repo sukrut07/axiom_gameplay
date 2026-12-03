@@ -1,0 +1,7 @@
+.godot/
+.DS_Store
+._*
+build/
+*.tmp
+*.bak
+.agents/
