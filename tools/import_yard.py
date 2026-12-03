@@ -7,17 +7,17 @@ from pathlib import Path
 
 FILES = {
     "[FREE] Industrial Tileset.zip": {
-        "FREE/Industrial Tileset - Free Pack 32p/3_Far_Background_Tile.png": "industry",
+        "FREE/Industrial Tileset - Free Pack 32p/2_Industrial_Tileset_1_Background.png": "industry",
     },
     "[FREE] Mine Tileset.zip": {
-        "FREE/5. Mine Tileset - Starter Pack 32p/3_Far_Background_Tile.png": "mine",
+        "FREE/5. Mine Tileset - Starter Pack 32p/4_Foreground_1_Tile.png": "mine",
     },
     "1-Bit-Sci-Fi(Omniclause).zip": {
         "1-Bit-Sci-Fi(Omniclause)/Monitor/Monitor-Sheet.png": "monitor",
     },
     "Platformer.zip": {"Platformer/PurpleMountains.png": "horizon"},
     "Power-Station-Free-Tileset-Pixel-Art.zip": {
-        "2 Background/Night/4.png": "station",
+        "2 Background/Night/3.png": "station",
     },
     "truck asset.rar": {"truck asset/dump truck/dump truck.png": "truck"},
 }
