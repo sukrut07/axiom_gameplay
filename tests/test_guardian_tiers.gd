@@ -11,7 +11,7 @@ func after_each() -> void:
 
 func test_attack_tiers_change_at_realm_boundaries() -> void:
 	var enemy := Sentinel.new()
-	autofree(enemy)
+	add_child_autofree(enemy)
 	for i in 8:
 		enemy.realm=i
 		assert_eq(enemy.difficulty,int(i/3))
