@@ -1,5 +1,6 @@
 class_name CrewTable
 extends ConsoleUI
+var forecast := 0
 signal completed(won: bool)
 var subject_id := 1
 var health := [9,8,7,8]
@@ -13,6 +14,9 @@ var done := false
 
 func _ready() -> void:
 	super()
+	if subject_id==2 and forecast>0:
+		# Scramble with legal moves, so every shift still has a solution.
+		for i in range(forecast-1,forecast+2): lamps[i]=not lamps[i]
 	refresh()
 
 func refresh() -> void:
@@ -92,16 +96,28 @@ func draw_ledger() -> void:
 	label(note if not note.is_empty() else "Lamplighter: Two manifests. One says freight, one says passengers. Take statements before you sign.",24,82,593,90,18,PAPER,true)
 	button("Interview courier",24,183,177,30,interview.bind("courier"))
 	button("Interview engineer",216,183,183,30,interview.bind("engineer"))
-	button("Examine seal",414,183,172,30,interview.bind("seal"))
-	var locked := evidence.size()<3
-	label("Testimony %d / 3     ·     Which manifest goes to dispatch?" % evidence.size(),24,241,587,32,14,AMBER)
+	button("Dry the seal" if forecast>=2 and not evidence.has("blotted") else "Examine seal",414,183,172,30,interview.bind("seal"))
+	var locked := testimony()<3
+	label("Testimony %d / 3     ·     Which manifest goes to dispatch?" % testimony(),24,241,587,32,14,AMBER)
 	button("Freight manifest",24,285,205,32,verdict.bind(false),false,locked)
 	button("Passenger manifest",244,285,205,32,verdict.bind(true),false,locked)
 
+func testimony() -> int:
+	return int(evidence.has("courier"))+int(evidence.has("engineer"))+int(evidence.has("seal"))
+
 func interview(who: String) -> void:
+	if who=="seal" and forecast>=2 and not evidence.has("blotted"):
+		evidence.blotted=true
+		note="Rainwater pools in the seal. You blot the page. Examine it again to read the impression."
+		refresh()
+		return
+	if who=="seal" and forecast==1 and not evidence.has("engineer"):
+		note="The crosswind catches the loose page. Ask the engineer to hold it flat."
+		refresh()
+		return
 	evidence[who]=true
 	note={"courier":"Courier: I counted voices on the return lift. Six people answered. The freight sheet says six crates.","engineer":"Engineer: I signed the passenger copy at midnight. The freight clerk clocked out an hour earlier.","seal":"Lamplighter: This freight seal lies over dry ink. Someone stamped the empty copy after the shift."}[who]
 	refresh()
 
 func verdict(passengers: bool) -> void:
-	if evidence.size()==3: finish(passengers)
+	if testimony()==3: finish(passengers)

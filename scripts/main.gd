@@ -194,6 +194,12 @@ func enter_level(id: int,resume: bool=false) -> void:
 	world=Chamber.new()
 	world.process_mode=Node.PROCESS_MODE_PAUSABLE
 	world.setup(id,Profile.checkpoint if resume and Profile.checkpoint.get("id",0)==id else {})
+	var forecast: int
+	if not world.resume_state.is_empty():
+		forecast=clampi(int(world.resume_state.get("forecast",0)),0,3)
+	else:
+		forecast=Profile.next_forecast("chamber_%d"%id)
+	ShiftWeather.install(world,forecast)
 	world.message.connect(notify_player)
 	world.intercom.connect(transmission)
 	world.extracted.connect(finish_level)
@@ -628,6 +634,7 @@ func begin_duel(index: int,pilot: bool=false) -> void:
 	var duel:=GuardianDuel.new()
 	duel.realm=index
 	duel.pilot_guardian=pilot
+	ShiftWeather.install(duel,Profile.next_forecast("duel_%d"%index))
 	ui.add_child(duel)
 	duel.completed.connect(operation_result.bind(index),CONNECT_DEFERRED)
 
@@ -635,6 +642,7 @@ func begin_pursuit() -> void:
 	page("pursuit",3)
 	ui.clear()
 	var hunt:=GrovePursuit.new()
+	ShiftWeather.install(hunt,Profile.next_forecast("canopy"))
 	ui.add_child(hunt)
 	hunt.completed.connect(operation_result.bind(-1),CONNECT_DEFERRED)
 
@@ -642,6 +650,7 @@ func begin_freight() -> void:
 	page("freight",1)
 	ui.clear()
 	var yard:=FreightYard.new()
+	ShiftWeather.install(yard,Profile.next_forecast("freight"))
 	ui.add_child(yard)
 	yard.completed.connect(operation_result.bind(-2),CONNECT_DEFERRED)
 

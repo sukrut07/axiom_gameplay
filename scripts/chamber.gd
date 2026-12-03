@@ -1,5 +1,6 @@
 class_name Chamber
 extends Node2D
+var forecast := 0
 signal hud_changed
 signal message(text: String)
 signal extracted(id: int, seconds: float, damage: int)
@@ -83,6 +84,7 @@ func _ready() -> void:
 	ripple.shader=preload("res://shaders/gravity_ripple.gdshader")
 	distortion.material=ripple
 	distortion.hide()
+	player.forecast=forecast
 	player.level_id=level_id
 	add_child(player)
 	player.position=Vector2(62,FLOOR-17)
@@ -362,7 +364,7 @@ func cast(law: String) -> void:
 func store_checkpoint() -> void:
 	var flags: Array=[]
 	for relay in relays: flags.append(relay.active)
-	Profile.checkpoint={"id":level_id,"seed":seed_value,"at":checkpoint_x,"trial_index":trial_index,"flags":flags,"cleared":cleared.duplicate(),"elapsed":elapsed,"hits":hits,"lesson":lesson}
+	Profile.checkpoint={"forecast":forecast,"id":level_id,"seed":seed_value,"at":checkpoint_x,"trial_index":trial_index,"flags":flags,"cleared":cleared.duplicate(),"elapsed":elapsed,"hits":hits,"lesson":lesson}
 	Profile.save()
 
 func restore(state: Dictionary) -> void:

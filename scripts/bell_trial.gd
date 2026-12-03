@@ -1,5 +1,6 @@
 class_name BellTrial
 extends Node2D
+var forecast := 0
 signal completed(won: bool)
 
 const BELLS := [Vector2(202,104),Vector2(332,265),Vector2(494,104)]
@@ -22,6 +23,7 @@ func _ready() -> void:
 		body.add_child(collision)
 		add_child(body)
 	runner.position = Vector2(62,260)
+	runner.forecast=forecast
 	add_child(runner)
 	runner.art.equip("hero")
 

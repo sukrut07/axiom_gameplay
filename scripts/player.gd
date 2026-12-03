@@ -4,6 +4,7 @@ signal struck(origin: Vector2, facing: Vector2, damage: int)
 signal fallen
 signal changed
 var art := ActorArt.new()
+var forecast := 0
 var gravity := Vector2.DOWN
 var facing := 1.0
 var health := 5
@@ -143,7 +144,9 @@ func _physics_process(dt: float) -> void:
 	var normal := velocity.dot(gravity)
 	var speed := 66.0 if crouch else 175.0
 	if heavy: speed *= .82
-	along = move_toward(along,axis*speed,dt*(950 if absf(axis)>.05 else 1100)*grip)
+	var wind := 19.0 if forecast in [1,3] and not was_grounded else 0.0
+	var traction := .72 if forecast>=2 and was_grounded else 1.0
+	along = move_toward(along,axis*speed+wind,dt*(950 if absf(axis)>.05 else 1100)*grip*traction)
 	if medium in ["flight","swim"]:
 		var vertical:=Input.get_axis("up","down")
 		if Input.is_action_pressed("jump"): vertical=-1

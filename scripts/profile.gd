@@ -7,6 +7,7 @@ const PADS := {"left":JOY_BUTTON_DPAD_LEFT,"right":JOY_BUTTON_DPAD_RIGHT,"up":JO
 var completed: Dictionary = {}
 var cleared_operations: Dictionary = {}
 var crew_clears: Dictionary = {}
+var visits: Dictionary = {}
 var secrets: Dictionary = {}
 var logs: Dictionary = {}
 var upgrades: Dictionary = {}
@@ -29,6 +30,7 @@ func _ready() -> void:
 		completed = _dict(cfg,"completed")
 		cleared_operations = _dict(cfg,"cleared_operations")
 		crew_clears = _dict(cfg,"crew_clears")
+		visits = _dict(cfg,"visits")
 		secrets = _dict(cfg,"secrets")
 		logs = _dict(cfg,"logs")
 		upgrades = _dict(cfg,"upgrades")
@@ -49,7 +51,7 @@ func _dict(cfg: ConfigFile, key: String) -> Dictionary:
 
 func save() -> void:
 	var cfg := ConfigFile.new()
-	for key in ["completed","cleared_operations","crew_clears","secrets","logs","upgrades","checkpoint","endings","points","subject","started","settings","bindings"]:
+	for key in ["completed","cleared_operations","crew_clears","visits","secrets","logs","upgrades","checkpoint","endings","points","subject","started","settings","bindings"]:
 		cfg.set_value("run",key,get(key))
 	if cfg.save(save_path+".tmp") != OK: return
 	var dir := DirAccess.open("user://")
@@ -61,6 +63,7 @@ func new_run() -> void:
 	completed.clear()
 	cleared_operations.clear()
 	crew_clears.clear()
+	visits.clear()
 	secrets.clear()
 	logs.clear()
 	upgrades.clear()
@@ -79,6 +82,12 @@ func unlocked() -> int:
 func can_select(i: int) -> bool:
 	if crew_clears.has(str(i)): return true
 	return [true,completed.has("8"),completed.has("24"),logs.size() >= 12,completed.has("64"),false,false][i]
+
+func next_forecast(location: String) -> int:
+	var count := maxi(0,int(visits.get(location,0)))
+	visits[location]=count+1
+	save()
+	return count % ShiftWeather.NAMES.size()
 
 func complete_story(i: int) -> void:
 	if crew_clears.has(str(i)): return

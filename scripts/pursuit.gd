@@ -1,5 +1,6 @@
 class_name GrovePursuit
 extends Node2D
+var forecast := 0
 signal completed(won: bool)
 const POSTS := [Vector2(176,111),Vector2(392,265),Vector2(524,105)]
 const EXIT := Vector2(586,259)
@@ -49,7 +50,9 @@ func _physics_process(dt: float) -> void:
 		dash=.19
 		recovery=1.15
 		Sound.cue("dash")
-	runner.position+=(last_direction*280 if dash>0 else axis*104)*dt
+	var wind := Vector2(12,0) if forecast in [1,3] else Vector2.ZERO
+	var pace := 96 if forecast>=2 else 104
+	runner.position+=((last_direction*280 if dash>0 else axis*pace)+wind)*dt
 	runner.position=runner.position.clamp(Vector2(20,65),Vector2(620,320))
 	runner.flip_h=last_direction.x<0
 	runner.pose("run" if axis.length_squared()>.01 or dash>0 else "idle")

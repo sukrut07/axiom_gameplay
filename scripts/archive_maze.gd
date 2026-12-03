@@ -1,5 +1,6 @@
 class_name ArchiveMaze
 extends Node2D
+var forecast := 0
 signal completed(won: bool)
 const MAP := [
 	"###############",
@@ -56,7 +57,7 @@ func _physics_process(dt: float) -> void:
 	var axis := Input.get_vector("left","right","up","down")
 	if axis.length() > .25 and delay <= 0:
 		move_cell(Vector2i(int(signf(axis.x)),0) if absf(axis.x)>absf(axis.y) else Vector2i(0,int(signf(axis.y))))
-		delay = .13
+		delay = .16 if forecast>=2 else (.15 if forecast==1 and axis.x<0 else .13)
 	visual.position = visual.position.move_toward(at(tile),dt*290)
 	visual.pose("run" if visual.position.distance_to(at(tile)) > 1 else "idle")
 

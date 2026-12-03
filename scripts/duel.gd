@@ -1,5 +1,6 @@
 class_name GuardianDuel
 extends Node2D
+var forecast := 0
 signal completed(won: bool)
 var realm:=0
 var pilot_guardian:=false
@@ -56,6 +57,7 @@ func _ready() -> void:
 	add_child(floor_art)
 	fighter.scale=Vector2.ONE*1.55
 	fighter.position=Vector2(178,270)
+	fighter.forecast=forecast
 	add_child(fighter)
 	if guest_subject >= 0:
 		fighter.art.equip(Campaign.ACTORS[guest_subject])

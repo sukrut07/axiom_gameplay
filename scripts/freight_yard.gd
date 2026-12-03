@@ -1,5 +1,6 @@
 class_name FreightYard
 extends Node2D
+var forecast := 0
 
 signal completed(won: bool)
 

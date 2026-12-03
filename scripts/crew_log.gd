@@ -85,6 +85,7 @@ func start() -> void:
 			arena.realm=6
 			arena.guest_subject=chapter
 			encounter=arena
+	ShiftWeather.install(encounter,Profile.next_forecast("story_%d"%chapter))
 	add_child(encounter)
 	encounter.connect("completed",report.bind(encounter),CONNECT_DEFERRED)
 
