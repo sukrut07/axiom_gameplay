@@ -57,3 +57,8 @@ Ferryman adapts Skeleton Warrior by Clint Bellanger, with a sword based on Misha
 https://opengameart.org/content/skeleton-warrior-0
 Both sheets are licensed CC BY 3.0, https://creativecommons.org/licenses/by/3.0/
 AXIOM selects directional rows, scales frames and repacks them for the platformer.
+
+Rooftop city plates — Skyline Background by FabinhoSC, CC0.
+https://opengameart.org/content/skyline-background
+Night Freight taxi and pit pickup — Isometric vehicles by eracoon, CC0. Selected directional rows.
+https://opengameart.org/content/isometric-vehicles
