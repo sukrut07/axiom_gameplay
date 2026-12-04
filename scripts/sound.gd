@@ -28,12 +28,12 @@ func track(id: String) -> void:
 		music.stream = stream
 		music.play()
 
-func cue(id: String) -> void:
+func cue(id: String, pitch := 1.0) -> void:
 	if DisplayServer.get_name()=="headless": return
 	var voice := voices[next_voice]
 	next_voice = (next_voice+1)%voices.size()
 	voice.stream = load("res://assets/audio/%s.wav"%id)
-	voice.pitch_scale = randf_range(.96,1.04)
+	voice.pitch_scale = pitch * randf_range(.9,1.1)
 	voice.play()
 
 func silence() -> void:
