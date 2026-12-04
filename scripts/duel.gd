@@ -74,9 +74,11 @@ func _ready() -> void:
 		var delta_pos:=rival.position-origin
 		if delta_pos.length()<fighter.reach*1.4+20 and (direction.dot(delta_pos)>0 or delta_pos.length()<25):
 			rival.take_hit(power,direction)
+			fighter.impact_hold=.10 if rival.dying else (.075 if power>=4 else .04)
 			hit_at=rival.position
 			flash=.24
 			Sound.cue("hit"))
+	fighter.perfect_dodge.connect(func(_origin): rival.slow_time=maxf(rival.slow_time,.45))
 	rival.destroyed.connect(func(_at): finish(true))
 	fighter.fallen.connect(func(): finish(false))
 	var display:=Node2D.new()

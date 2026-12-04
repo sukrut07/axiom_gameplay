@@ -2,8 +2,8 @@ extends Node
 
 var save_path := "user://axiom-v1.cfg"
 const DEFAULTS := {"master":0.8,"music":0.65,"sfx":0.8,"motion":false,"fullscreen":false,"assist":false,"vsync":true}
-const KEYS := {"left":KEY_A,"right":KEY_D,"up":KEY_W,"down":KEY_S,"jump":KEY_SPACE,"dash":KEY_SHIFT,"attack":KEY_J,"use":KEY_E,"gravity":KEY_G,"magnet":KEY_K,"freeze":KEY_T,"rewind":KEY_R,"phase":KEY_F,"compiler":KEY_TAB,"parry":KEY_L,"pause":KEY_ESCAPE}
-const PADS := {"left":JOY_BUTTON_DPAD_LEFT,"right":JOY_BUTTON_DPAD_RIGHT,"up":JOY_BUTTON_DPAD_UP,"down":JOY_BUTTON_DPAD_DOWN,"jump":JOY_BUTTON_A,"dash":JOY_BUTTON_RIGHT_SHOULDER,"attack":JOY_BUTTON_X,"use":JOY_BUTTON_Y,"gravity":JOY_BUTTON_LEFT_SHOULDER,"magnet":JOY_BUTTON_B,"compiler":JOY_BUTTON_BACK,"pause":JOY_BUTTON_START,"parry":JOY_BUTTON_RIGHT_STICK}
+const KEYS := {"left":KEY_A,"right":KEY_D,"up":KEY_W,"down":KEY_S,"jump":KEY_SPACE,"dash":KEY_SHIFT,"attack":KEY_J,"use":KEY_E,"gravity":KEY_G,"magnet":KEY_K,"freeze":KEY_T,"rewind":KEY_R,"phase":KEY_F,"compiler":KEY_TAB,"throw":KEY_U,"grapple":KEY_H,"parry":KEY_L,"pause":KEY_ESCAPE}
+const PADS := {"left":JOY_BUTTON_DPAD_LEFT,"right":JOY_BUTTON_DPAD_RIGHT,"up":JOY_BUTTON_DPAD_UP,"down":JOY_BUTTON_DPAD_DOWN,"jump":JOY_BUTTON_A,"dash":JOY_BUTTON_RIGHT_SHOULDER,"throw":JOY_BUTTON_LEFT_STICK,"attack":JOY_BUTTON_X,"use":JOY_BUTTON_Y,"gravity":JOY_BUTTON_LEFT_SHOULDER,"magnet":JOY_BUTTON_B,"compiler":JOY_BUTTON_BACK,"pause":JOY_BUTTON_START,"parry":JOY_BUTTON_RIGHT_STICK}
 var completed: Dictionary = {}
 var cleared_operations: Dictionary = {}
 var crew_clears: Dictionary = {}
@@ -126,6 +126,10 @@ func install_input() -> void:
 			var btn := InputEventJoypadButton.new()
 			btn.button_index = PADS[action]
 			InputMap.action_add_event(action,btn)
+	var trigger:=InputEventJoypadMotion.new()
+	trigger.axis=JOY_AXIS_TRIGGER_RIGHT
+	trigger.axis_value=1
+	InputMap.action_add_event("grapple",trigger)
 	for i in range(4):
 		var motion := InputEventJoypadMotion.new()
 		motion.axis = JOY_AXIS_LEFT_X if i < 2 else JOY_AXIS_LEFT_Y
@@ -134,7 +138,7 @@ func install_input() -> void:
 
 func key(action: String) -> String:
 	if gamepad:
-		return {"left":"←","right":"→","up":"↑","down":"↓","jump":"A","dash":"RB","attack":"X","use":"Y","gravity":"LB","magnet":"B","compiler":"View","parry":"R3","pause":"Start"}.get(action,"Compiler")
+		return {"left":"←","right":"→","up":"↑","down":"↓","jump":"A","dash":"RB","grapple":"RT","throw":"L3","attack":"X","use":"Y","gravity":"LB","magnet":"B","compiler":"View","parry":"R3","pause":"Start"}.get(action,"Compiler")
 	return OS.get_keycode_string(int(bindings[action]) as Key)
 
 func _input(event: InputEvent) -> void:

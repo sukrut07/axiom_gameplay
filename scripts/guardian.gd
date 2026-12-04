@@ -29,6 +29,7 @@ var difficulty: int:
 static func attack_tier(realm_index: int) -> int:
 	return clampi(int(realm_index/3) - int(Profile.settings.assist),0,2)
 
+var impact_hold := 0.0
 var slow_time := 0.0
 var history: Array[Vector2] = []
 var sample_timer := 0.0
@@ -54,6 +55,11 @@ func _ready() -> void:
 func take_hit(amount: int, push: Vector2) -> void:
 	if dying: return
 	hp-=amount
+	var hit_pause:=.10 if hp<=0 else (.075 if amount>=4 else .04)
+	art.self_modulate=Color(2.5,2.5,2.5)
+	art.create_tween().tween_property(art,"self_modulate",Color.WHITE,.085)
+	impact_hold=hit_pause
+	preload("res://scripts/action_effect.gd").spawn(get_parent(),global_position,"slam" if hp<=0 else "spark",push,Color("#ffd58b"))
 	stun=.18
 	velocity+=push*(160 if amount>=4 else 70)
 	if amount>=4 and windup:
@@ -80,6 +86,9 @@ func rewind() -> void:
 
 func _physics_process(dt: float) -> void:
 	if dying or not is_instance_valid(target): return
+	if impact_hold>0:
+		impact_hold-=dt
+		return
 	if frozen>0:
 		frozen-=dt
 		art.pause()
@@ -107,7 +116,8 @@ func _physics_process(dt: float) -> void:
 		shot_origin+=shot_velocity*dt
 		shot_life-=dt
 		if shot_origin.distance_to(target.position)<14:
-			target.hurt(shot_origin)
+			var caught:=target.parry_time>0 and target.catch_projectile.is_valid() and bool(target.catch_projectile.call(shot_origin))
+			if not caught: target.hurt(shot_origin)
 			shot_life=0
 	if rush_time>0:
 		rush_time-=dt
