@@ -30,6 +30,8 @@ func run() -> void:
 	await snap("title")
 	await operations_checks()
 	await crew_checks()
+	await physics_interactions()
+	await onboarding_chain()
 	await opening_walkthrough()
 	Profile.new_run()
 	app.world_map()
@@ -121,6 +123,9 @@ func run() -> void:
 			check(Profile.endings.has(1),"Ending didn't persist")
 			app.results()
 		check(app.mode=="results","Missing results %d"%id)
+		if id==8:
+			await ticks(200)
+			await snap("warden-extraction")
 		await get_tree().process_frame
 	check(Profile.points==192,"Incorrect first-clear rewards")
 	check(Profile.can_select(4),"Original subject remained locked")
@@ -136,6 +141,104 @@ func run() -> void:
 	print("AXIOM CAMPAIGN SMOKE: 64 chambers, ",failures.size()," failures")
 	await Sound.finish_audio()
 	get_tree().quit(0 if failures.is_empty() else 1)
+
+func ticks(count: int) -> void:
+	for tick in count: await get_tree().physics_frame
+
+func physics_interactions() -> void:
+	app.replay_seed=421
+	app.enter_level(9)
+	var room: Chamber=app.world
+	var field:=room.field
+	var actor:=room.player
+	await ticks(8)
+	actor.position=field.pads[0].at-Vector2(0,16)
+	room.cast("Physics Theft")
+	check(not field.pads[0].active and field.property_buffer=="elastic","Theft left the source plate active")
+	room.cast("Physics Theft")
+	check(field.volley_property=="elastic" and room.stability==76,"Stolen elasticity did not reach captured metal")
+	actor.position=Vector2(62,220)
+	actor.facing=-1
+	for i in field.orbit.size(): field.orbit[i]=actor.position
+	Input.action_press("throw")
+	await ticks(2)
+	Input.action_release("throw")
+	await ticks(19)
+	var reflected:=false
+	for shot in field.shots:
+		if shot.bounces>0 and shot.velocity.x>0: reflected=true
+	check(reflected,"Infused shards did not ricochet from the wall")
+	await ticks(48)
+	Input.action_press("magnet")
+	await ticks(40)
+	Input.action_release("magnet")
+	check(not field.orbit.is_empty(),"Spent metal did not return")
+	var initial:=field.cells.size()
+	var enemy:=room.enemies[0]
+	enemy.position=field.cells[0]
+	field.break_cell(field.cells[0],1)
+	check(field.cells.size()==initial-2 and enemy.hp<enemy.maximum,"Cell chain did not damage a sentry")
+	room.next_anomaly=.01
+	room.update_anomaly(.02)
+	check(room.anomaly!="" and room.anomaly_left==0 and room.next_anomaly>=2.9,"Anomaly started without warning")
+	room.update_anomaly(3.1)
+	check(room.anomaly_left>0,"Warned anomaly did not activate")
+	room.update_anomaly(6)
+	check(room.anomaly=="" and room.anomaly_left==0,"Anomaly outlasted its window")
+	room.disturb(50)
+	var unstable:=room.stability
+	room.cast("Restore stability")
+	check(room.stability>unstable,"Stabilizer did not recover stability")
+	var ledge: Vector2=field.pads[0].at
+	field.reconfigure_plates(true)
+	check(field.pads[0].at!=ledge,"Reconstruction did not exchange the optional ledges")
+	field.reconfigure_plates(false)
+	check(field.pads[0].at==ledge,"Reconstruction failed to restore a ledge")
+	room.anomaly="Dimensional fracture"
+	room.anomaly_left=3
+	actor.position=room.rift_points()[0]
+	room.use()
+	check(actor.position==room.rift_points()[1],"Alternate rift failed to transport the player")
+	var geometry:=room.rails.duplicate()
+	app.replay_seed=421
+	app.enter_level(9)
+	check(app.world.rails==geometry and app.world.forecast==1,"Shared seed changed chamber geometry or weather")
+	app.dispose_world()
+
+func onboarding_chain() -> void:
+	app.introduction()
+	await ticks(12)
+	await snap("incident-record")
+	app.enter_level(1)
+	var actor: Subject=app.world.player
+	await ticks(12)
+	Input.action_press("jump")
+	await ticks(5)
+	Input.action_release("jump")
+	await ticks(2)
+	Input.action_press("jump")
+	await ticks(2)
+	Input.action_release("jump")
+	Input.action_press("dash")
+	await ticks(2)
+	Input.action_release("dash")
+	Input.action_press("gravity")
+	await ticks(2)
+	Input.action_release("gravity")
+	Input.action_press("throw")
+	await ticks(2)
+	Input.action_release("throw")
+	await ticks(10)
+	for action in ["double","dash","flip","throw"]:
+		check(actor.tutorial_moves.has(action),"Opening chain missed "+action)
+	check(actor.gravity==Vector2.UP,"Opening chain did not invert gravity")
+	check("shockwave" in app.training_hint(),"Coach did not advance after the double throw")
+	Input.action_press("dash")
+	await ticks(2)
+	Input.action_release("dash")
+	check(actor.dash_chain==2 and actor.dash_time>0,"Second directional dash failed inside its chain window")
+	await snap("opening-chain")
+	app.dispose_world()
 
 func opening_walkthrough() -> void:
 	app.enter_level(1)
