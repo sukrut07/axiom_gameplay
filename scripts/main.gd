@@ -1,7 +1,8 @@
 extends Node
+const IncidentStrip := preload("res://scripts/incident_strip.gd")
 const UI := preload("res://scripts/interface.gd")
-const LAWS := ["Gravity flip","Gravity left","Gravity right","Zero gravity","Gravity well","Attract","Repel","Heavy cargo","Light cargo","Transfer momentum","Redirect force","Low friction","Elastic surface","Freeze","Rewind","Slow field","Phase shift"]
-const BRANCHES := {"armor":["Reinforced shell","+2 maximum health"],"reach":["Field extension","Longer melee reach"],"capacitor":["Energy recovery","25% lower casting cost"],"stasis":["Temporal lattice","Longer stasis field"]}
+const LAWS := ["Gravity flip","Gravity left","Gravity right","Zero gravity","Gravity well","Attract","Repel","Heavy cargo","Light cargo","Transfer momentum","Redirect force","Low friction","Elastic surface","Freeze","Rewind","Slow field","Phase shift","Physics Theft","Restore stability"]
+const BRANCHES := {"orbit":["Third orbit","Capture and throw a third shard"],"spring":["Impulse boots","Access triple jump in every chamber"],"armor":["Reinforced shell","+2 maximum health"],"reach":["Field extension","Longer melee reach"],"capacitor":["Energy recovery","25% lower casting cost"],"stasis":["Temporal lattice","Longer stasis field"]}
 var ui:=ConsoleUI.new()
 var overlay:=CanvasLayer.new()
 var world: Chamber
@@ -17,6 +18,7 @@ var hud_en: ColorRect
 var hud_objective: Label
 var hud_tip: Label
 var hud_status: Label
+var hud_monitor: Label
 var hud_law: Label
 var map_marker: ColorRect
 var hud_note_time:=0.0
@@ -27,6 +29,7 @@ var settings_tab:=0
 var settings_return:="title"
 var splash_time:=.9
 var selected_level:=1
+var replay_seed: int = -1
 var crew_log: CrewLog
 var credits_return:="title"
 var focus_return:=""
@@ -112,11 +115,21 @@ func continue_run() -> void:
 func introduction() -> void:
 	page("intro",0)
 	ui.header("2097   /   INCIDENT RECORD","The Fracture")
-	ui.label("The first full-scale test was supposed to last one second.",35,89,570,44,23,UI.PAPER,true)
-	ui.label("The Reality Compiler kept running. Eight parts of the facility now obey different laws. You wake inside Containment with an operator badge and no memory of signing in.",36,153,543,73,16,UI.DIM,true)
-	ui.label("EULER     “Subject 07. I have kept an exit open for you.”",36,247,560,35,14,UI.ACCENT,true)
+	story_strip(0)
+	ui.label("The test was supposed to last one second.",26,190,585,34,21)
+	ui.label("The quarantine door drops. Across the glass, a technician falls toward the ceiling. Your badge is still in the lock.",26,229,585,50,15,UI.DIM,true)
+	ui.label("EULER   “Take the badge, Seven. That door will listen to you.”",26,275,585,23,13,UI.ACCENT)
 	ui.button("Identify subject",36,307,170,29,func(): subjects(true),true)
 	ui.focus_first()
+
+func story_strip(id: int, ending := -1) -> IncidentStrip:
+	var strip:=IncidentStrip.new()
+	strip.room_id=id
+	strip.ending=ending
+	strip.position=Vector2(22,75)
+	strip.size=Vector2(596,104)
+	ui.add_child(strip)
+	return strip
 
 func world_map() -> void:
 	dispose_world()
@@ -175,6 +188,15 @@ func level_brief(id: int) -> void:
 	ui.label(relay.hint(),25,174,590,42,16,UI.ACCENT,true)
 	relay.free()
 	ui.label(GuardianLore.BEFORE[d.realm] if id%8==0 else "Recover the amber memory fragment on the high route. Calibrate each marked relay, then enter extraction.",25,226,548,53,14,UI.DIM,true)
+	var seed_box:=LineEdit.new()
+	seed_box.placeholder_text="Optional room seed"
+	seed_box.position=Vector2(354,308)
+	seed_box.size=Vector2(200,30)
+	seed_box.max_length=10
+	ui.add_child(seed_box)
+	seed_box.text_changed.connect(func(value):
+		replay_seed=clampi(value.to_int(),0,2147483647) if value.is_valid_int() else -1)
+	replay_seed=-1
 	ui.button("Enter chamber",23,309,160,31,transit.bind(id,false),true)
 	ui.button("Back",197,309,82,31,realm_card.bind(d.realm))
 	ui.focus_first()
@@ -195,10 +217,18 @@ func enter_level(id: int,resume: bool=false) -> void:
 	world.process_mode=Node.PROCESS_MODE_PAUSABLE
 	world.setup(id,Profile.checkpoint if resume and Profile.checkpoint.get("id",0)==id else {})
 	var forecast: int
-	if not world.resume_state.is_empty():
+	var seeded:=replay_seed>=0 and not resume
+	if seeded:
+		world.seed_value=replay_seed
+		world.random.seed=replay_seed
+	replay_seed=-1
+	if seeded: forecast=world.seed_value%4
+	elif not world.resume_state.is_empty():
 		forecast=clampi(int(world.resume_state.get("forecast",0)),0,3)
 	else:
 		forecast=Profile.next_forecast("chamber_%d"%id)
+		world.seed_value=(world.seed_value & ~3) | forecast
+		world.random.seed=world.seed_value
 	ShiftWeather.install(world,forecast)
 	world.message.connect(notify_player)
 	world.intercom.connect(transmission)
@@ -219,6 +249,8 @@ func show_hud() -> void:
 	ui.box(159,7,341,37,Color("#102029e8"))
 	hud_law=ui.label("",166,8,330,14,9,UI.AMBER)
 	hud_objective=ui.label("",166,23,330,18,10,UI.PAPER)
+	ui.box(8,47,195,17,Color("#102029df"))
+	hud_monitor=ui.label("",13,48,188,15,9,UI.ACCENT)
 	ui.button("Compiler",508,9,78,27,compiler)
 	ui.button("Ⅱ",594,9,36,27,pause_menu)
 	ui.box(10,321,620,29,Color("#0d1b24dd"))
@@ -244,10 +276,32 @@ func update_hud() -> void:
 	var direction: String="UP" if gravity.y<-.5 else ("DOWN" if gravity.y>.5 else ("LEFT" if gravity.x<0 else "RIGHT"))
 	hud_law.text="%02d  %s     /     GRAVITY %s"%[world.level_id,Campaign.level(world.level_id).title.to_upper(),direction]
 	if world.trial=="timer": hud_law.text+="    %ds"%ceili(world.seconds_left)
+	hud_monitor.text="STABILITY %d%%"%roundi(world.stability)
+	if world.style_hits>0:
+		hud_monitor.text+="   %s ×%d   %s"%[world.RANKS[world.style_rank()],world.style_hits,world.style_name]
+	elif world.anomaly!="": hud_monitor.text+="   "+world.anomaly
+	elif world.field.property_buffer!="": hud_monitor.text+="   Holding "+world.field.property_buffer
 	hud_objective.text=world.objective()
 	map_marker.position.x=16+606*clampf(world.player.position.x/world.length,0,1)
 	if hud_note_time<=0:
+		var nearby:=world.field_hint()
+		if nearby!="":
+			hud_tip.text=nearby
+			return
+		if world.level_id==1:
+			hud_tip.text=training_hint()
+			return
 		hud_tip.text="%s Jump     %s Strike     %s Dash     %s Parry     %s Interact     %s Compiler"%[Profile.key("jump"),Profile.key("attack"),Profile.key("dash"),Profile.key("parry"),Profile.key("use"),Profile.key("compiler")]
+
+func training_hint() -> String:
+	var done:=world.player.tutorial_moves
+	if not done.has("double"): return "EULER   Jump with %s. Release and tap it again in the air to fire the lift ring."%Profile.key("jump")
+	if not done.has("dash"): return "EULER   Aim with movement and tap %s to dash through the air."%Profile.key("dash")
+	if not done.has("flip"): return "EULER   Press %s mid-flight to reverse gravity. Press again to return."%Profile.key("gravity")
+	if not done.has("throw"): return "EULER   Pass loose metal to capture it. Tap %s to launch both orbiting shards."%Profile.key("throw")
+	if not done.has("slam"): return "EULER   In mid-air, hold %s and strike with %s to land a shockwave."%[Profile.key("down"),Profile.key("attack")]
+	if not done.has("strike") and world.nearby_hostile(): return "EULER   Close on the sentry and strike with %s. Hold %s for a heavier hit."%[Profile.key("attack"),Profile.key("down")]
+	return "Hold %s near an amber hook to swing. Release to carry your speed.   %s   Use relay"%[Profile.key("grapple"),Profile.key("use")]
 
 func notify_player(text: String) -> void:
 	if mode=="play" and is_instance_valid(hud_tip):
@@ -284,7 +338,8 @@ func compiler() -> void:
 	ui.header("SUBJECT INTERFACE   /   LOCAL PHYSICS","Reality Compiler")
 	var target:=world.nearest_relay()
 	var status:="Extraction available" if target==null else "%s  ·  %d px  ·  Mass %.1f"%[LawRelay.NAMES.get(target.kind,"Relay"),int(target.position.distance_to(world.player.position)),target.mass]
-	ui.label(status,21,68,600,24,12,UI.AMBER)
+	ui.label(status,21,65,600,18,11,UI.AMBER)
+	ui.label("Theft: extract near a plate, cast again to infuse metal or suit. Restore: 25 energy.",21,81,600,17,10,UI.DIM)
 	for i in LAWS.size():
 		var law: String=LAWS[i]
 		var x:=20+(i%3)*202
@@ -300,7 +355,7 @@ func apply_law(law: String) -> void:
 func finish_level(id: int,seconds: float,hits: int) -> void:
 	var first:=not Profile.completed.has(str(id))
 	var score:=Profile.finish(id,seconds,hits)
-	result={"id":id,"seconds":seconds,"hits":hits,"score":score,"points":3 if first else 0}
+	result={"seed":world.seed_value,"style":world.best_rank,"id":id,"seconds":seconds,"hits":hits,"score":score,"points":3 if first else 0}
 	if id==64: ending_choice()
 	else: results()
 
@@ -309,13 +364,14 @@ func results() -> void:
 	var d:=Campaign.level(result.id)
 	page("results",d.realm)
 	ui.header("EXTRACTION CONFIRMED   /   CHAMBER %02d"%result.id,d.title)
-	ui.label("Signal recovered",24,80,560,49,33,UI.ACCENT)
-	ui.label(GuardianLore.AFTER[d.realm] if result.id%8==0 else d.log,25,137,555,62,17,UI.PAPER,true)
-	ui.label("TIME     %02d:%02d       HITS     %d       SCORE     %d       RESEARCH     +%d"%[int(result.seconds)/60,int(result.seconds)%60,result.hits,result.score,result.points],26,215,590,29,12,UI.AMBER)
-	if result.id in [8,24,64]: ui.label("New subject available in the vault.",26,249,570,22,13,UI.ACCENT)
+	var feed:=story_strip(result.id)
+	ui.label(feed.caption(),25,187,585,55,15,UI.PAPER,true)
+	ui.label("TIME     %02d:%02d       HITS     %d       SCORE     %d       RESEARCH     +%d"%[int(result.seconds)/60,int(result.seconds)%60,result.hits,result.score,result.points],26,249,590,29,12,UI.AMBER)
+	if result.id in [8,24,64]: ui.label("New subject available in the vault.",26,278,570,22,13,UI.ACCENT)
 	ui.button("Return to map",24,307,146,30,world_map,true)
 	if result.id<64: ui.button("Next chamber",185,307,143,30,level_brief.bind(result.id+1))
-	ui.button("Replay",345,307,110,30,transit.bind(result.id,false))
+	ui.label("SEED %d    BEST STYLE %s"%[result.seed,Chamber.RANKS[result.style]],332,279,285,22,11,UI.DIM)
+	ui.button("Replay seed",345,307,110,30,func(): replay_seed=result.seed; transit(result.id,false))
 	ui.focus_first()
 
 func ending_choice() -> void:
@@ -333,7 +389,8 @@ func choose_ending(i: int) -> void:
 	Profile.save()
 	page("epilogue",7)
 	ui.header("ARCHIVED ENDING   /   %d OF 3"%Profile.endings.size(),Campaign.ENDINGS[i])
-	ui.label(Campaign.EPILOGUES[i],25,112,574,120,23,UI.PAPER,true)
+	story_strip(64,i)
+	ui.label(Campaign.EPILOGUES[i],25,191,574,95,19,UI.PAPER,true)
 	ui.button("Extraction report",25,298,177,32,results,true)
 	ui.focus_first()
 
@@ -381,12 +438,12 @@ func research() -> void:
 	var i:=0
 	for key: String in BRANCHES:
 		var x:=23+(i%2)*300
-		var y:=83+int(i/2)*91
+		var y:=66+int(i/2)*80
 		ui.label(BRANCHES[key][0],x,y,275,28,18,UI.PAPER)
 		ui.label(BRANCHES[key][1],x,y+28,280,19,12,UI.DIM)
 		ui.button("Installed" if Profile.upgrades.has(key) else "Research   ·   3 RP",x,y+51,186,25,buy.bind(key),false,Profile.points<3 or Profile.upgrades.has(key))
 		i+=1
-	ui.label("Mandatory physics laws unlock through chamber progression.",24,273,597,25,12,UI.ACCENT)
+
 	ui.button("Back to map",23,315,135,28,world_map)
 	ui.focus_first()
 
