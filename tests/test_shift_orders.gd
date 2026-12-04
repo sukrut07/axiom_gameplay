@@ -22,6 +22,9 @@ func test_announced_orders_hold_and_both_allies_can_cover() -> void:
 	table.act(-2)
 	assert_eq(table.health,[9,8,7,8])
 	assert_eq(table.round_no,1)
+	# The table replaces its controls on each action using queue_free.
+	await get_tree().process_frame
+	await get_tree().process_frame
 
 func test_forecasts_are_independent_and_survive_a_save() -> void:
 	var original_visits:=Profile.visits

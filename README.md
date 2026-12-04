@@ -62,7 +62,10 @@ Keyboard bindings can be customized in **Settings → Controls**. Prompts adapt 
 | Double throw (walk near loose metal to capture two shards) | `U` | `L3` |
 | Grapple an amber hook (hold and release) | `H` | `RT` |
 | Airborne ground slam | `S` + `J` | Down + `X` |
-| Parry | `L` | `R3` |
+| Parry / time the beam clash | `L` | `R3` |
+| Cast special (hold and release to charge Hyper Beam) | `Q` | `LT` |
+| Cycle special / cycle ultimate | `V` / Down + `V` | `LT` + `RB` / Down + `LT` + `RB` |
+| Call assist / tag / unleash Overdrive | `C` / Up + `C` / Down + `C` | `LT` + `X` with neutral / Up / Down |
 | Activate relay, portal, link, or intercom | `E` | `Y` |
 | Invert gravity | `G` | `LB` |
 | Attract / repel (`Down` + Magnet) | `K` (`S` + `K`) | `B` (`Down` + `B`) |

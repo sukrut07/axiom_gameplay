@@ -30,6 +30,11 @@ func run() -> void:
 	app=preload("res://scenes/main.tscn").instantiate()
 	add_child(app)
 	app.title()
+	if "--combat-demo" in OS.get_cmdline_user_args():
+		await duel_checks(1)
+		await Sound.finish_audio()
+		get_tree().quit(0 if failures.is_empty() else 1)
+		return
 	if "--combat-profile" in OS.get_cmdline_user_args():
 		await profile_arena()
 		await Sound.finish_audio()
@@ -254,7 +259,8 @@ func onboarding_chain() -> void:
 func opening_walkthrough() -> void:
 	app.enter_level(1)
 	var room: Chamber=app.world
-	var jumped:=false
+	var last_x:=room.player.position.x
+	var stuck_ticks:=0
 	var restored_floor:=false
 	for tick in 2400:
 		if app.mode=="results": break
@@ -270,17 +276,18 @@ func opening_walkthrough() -> void:
 		var near_gap:=false
 		for gap in room.hazards:
 			if gap.position.y>300 and x>=gap.position.x-27 and x<gap.position.x: near_gap=true
-		if near_gap and actor.is_on_floor() and not jumped:
-			Input.action_press("jump")
-			jumped=true
-		if jumped and not near_gap and actor.is_on_floor():
+		stuck_ticks=stuck_ticks+1 if absf(x-last_x)<.25 else 0
+		last_x=x
+		if Input.is_action_pressed("jump"):
 			Input.action_release("jump")
-			jumped=false
+		elif actor.is_on_floor() and (near_gap or stuck_ticks>10):
+			Input.action_press("jump")
+			stuck_ticks=0
 		if tick%23==0: actor.begin_attack()
 		await get_tree().physics_frame
 	Input.action_release("right")
 	Input.action_release("jump")
-	check(app.mode=="results","Opening chamber did not clear with normal movement")
+	check(app.mode=="results","Opening traversal failed at %s, mode %s, seed %d, relays %d"%[room.player.position if is_instance_valid(room) else Vector2.ZERO,app.mode,room.seed_value if is_instance_valid(room) else -1,room.solved() if is_instance_valid(room) else -1])
 
 func operations_checks() -> void:
 	app.world_map()
@@ -312,7 +319,11 @@ func operations_checks() -> void:
 	hunt.runner.position=GrovePursuit.EXIT
 	for i in 3: await get_tree().physics_frame
 	check(app.mode=="op_result","Pursuit extraction missing")
-	for realm in 8:
+	await duel_checks(8)
+	app.title()
+
+func duel_checks(count:int) -> void:
+	for realm in count:
 		print("Checking guardian duel ",realm+1)
 		app.begin_duel(realm,realm%2==1)
 		var arena: GuardianDuel=app.ui.get_child(0)
@@ -351,7 +362,6 @@ func operations_checks() -> void:
 			arena.rival.take_hit(100,Vector2.RIGHT)
 		for tick in 35: await get_tree().physics_frame
 		check(app.mode=="op_result","Arena result missing")
-	app.title()
 
 func crew_checks() -> void:
 	app.operations()

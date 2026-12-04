@@ -46,7 +46,7 @@ var hit_kind := ""
 var last_move := ""
 var shots_won := 0
 var clean_round := true
-var beam_glow:=PointLight2D.new()
+@onready var beam_glow:Sprite2D=$BeamGlow
 var intro_left := 0.0
 var intro_portrait: Texture2D
 var rival_portrait: Texture2D
@@ -79,18 +79,6 @@ func _ready() -> void:
 	$Callouts.move_child(grade,0)
 	grade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	grade.hide()
-	var gradient:=Gradient.new()
-	gradient.colors=PackedColorArray([Color.WHITE,Color(1,1,1,0)])
-	var falloff:=GradientTexture2D.new()
-	falloff.gradient=gradient
-	falloff.fill=GradientTexture2D.FILL_RADIAL
-	falloff.fill_from=Vector2(.5,.5)
-	falloff.fill_to=Vector2(1,.5)
-	beam_glow.texture=falloff
-	beam_glow.texture_scale=2
-	beam_glow.color=BLUE
-	beam_glow.hide()
-	add_child(beam_glow)
 	actor.changed.connect(func():
 		clean_round=false
 		clear_chain())
@@ -564,7 +552,7 @@ func _physics_process(dt: float) -> void:
 	beam_glow.visible=Profile.settings.full_fx and (not marks.is_empty() or charge>=0 or clash>0)
 	if beam_glow.visible:
 		beam_glow.position=beam_start.lerp(enemy_start,dominance) if clash>0 else (actor.position if marks.is_empty() else marks.back().b)
-		beam_glow.energy=.35+maxf(charge,0)*.25
+		beam_glow.modulate=Color(BLUE,.22+maxf(charge,0)*.12)
 	queue_redraw()
 	hud.queue_redraw()
 	if actor.dead or not actor.is_physics_processing(): return
