@@ -62,3 +62,8 @@ Rooftop city plates — Skyline Background by FabinhoSC, CC0.
 https://opengameart.org/content/skyline-background
 Night Freight taxi and pit pickup — Isometric vehicles by eracoon, CC0. Selected directional rows.
 https://opengameart.org/content/isometric-vehicles
+
+Kenney — Sci-Fi Sounds, CC0. Shield, scatter and shatter cues are quieter mono mixes of forceField_002, laserSmall_001 and explosionCrunch_002.
+https://opengameart.org/content/sci-fi-sounds
+ARCBIT Lite by gennai supplies the three beam sprite sheets. See arcbit.txt.
+The Overdrive bass drop is an original synthesized AXIOM effect.

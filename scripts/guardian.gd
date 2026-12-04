@@ -64,7 +64,7 @@ func take_hit(amount: int, push: Vector2) -> void:
 	stagger=minf(160,stagger+amount*8)
 	impacted.emit()
 	var hit_pause:=.10 if hp<=0 else (.075 if amount>=4 else .04)
-	art.self_modulate=Color(2.5,2.5,2.5)
+	art.self_modulate=Color(2.5,2.5,2.5) if Profile.settings.full_fx else Color(1,.82,.72)
 	art.create_tween().tween_property(art,"self_modulate",Color.WHITE,.085)
 	impact_hold=hit_pause
 	preload("res://scripts/action_effect.gd").spawn(get_parent(),global_position,"slam" if hp<=0 else "spark",push,Color("#ffd58b"))
@@ -86,6 +86,15 @@ func take_hit(amount: int, push: Vector2) -> void:
 		shot_life=0
 		echo_delay=0
 		art.play("death")
+		art.speed_scale=.65
+		if Profile.settings.full_fx:
+			var dissolve:=ShaderMaterial.new()
+			dissolve.shader=preload("res://shaders/sentinel_dissolve.gdshader")
+			art.material=dissolve
+			var fade_step:=func(value:float): dissolve.set_shader_parameter("progress",value)
+			art.create_tween().tween_method(fade_step,0.0,1.0,.32).set_delay(.24)
+		else:
+			art.create_tween().tween_property(art,"modulate:a",0.0,.32).set_delay(.24)
 		destroyed.emit(position)
 		get_tree().create_timer(.62,false).timeout.connect(queue_free)
 
@@ -112,6 +121,7 @@ func _physics_process(dt: float) -> void:
 	sample_timer-=dt
 	if sample_timer<=0:
 		history.append(position)
+		if launch_left>0 and Profile.settings.motion: target.effect("speed",position,-velocity.normalized(),Color("#ffd58b"))
 		if history.size()>40: history.pop_front()
 		sample_timer=.075
 	if slow_time>0:
@@ -196,7 +206,7 @@ func _physics_process(dt: float) -> void:
 				velocity=incoming.bounce(normal)*.7
 				launch_left=minf(.24,launch_left+.1)
 				bounced.emit(normal)
-				target.effect("spark",position,normal,Color("#ffce8f"))
+				target.effect("debris",position,normal,Color("#ffce8f"))
 				break
 	if position.y>390: position=home
 	queue_redraw()

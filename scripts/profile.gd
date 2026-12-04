@@ -1,7 +1,7 @@
 extends Node
 
 var save_path := "user://axiom-v1.cfg"
-const DEFAULTS := {"master":0.8,"music":0.65,"announcer":0.7,"sfx":0.8,"motion":false,"fullscreen":false,"assist":false,"vsync":true}
+const DEFAULTS := {"master":0.4,"music":0.5,"announcer":0.45,"sfx":0.65,"full_fx":true,"replay":false,"motion":false,"fullscreen":false,"assist":false,"vsync":true}
 const KEYS := {"left":KEY_A,"right":KEY_D,"up":KEY_W,"down":KEY_S,"special":KEY_Q,"cycle_special":KEY_V,"assist_call":KEY_C,"jump":KEY_SPACE,"dash":KEY_SHIFT,"attack":KEY_J,"use":KEY_E,"gravity":KEY_G,"magnet":KEY_K,"freeze":KEY_T,"rewind":KEY_R,"phase":KEY_F,"compiler":KEY_TAB,"throw":KEY_U,"grapple":KEY_H,"parry":KEY_L,"pause":KEY_ESCAPE}
 const PADS := {"left":JOY_BUTTON_DPAD_LEFT,"right":JOY_BUTTON_DPAD_RIGHT,"up":JOY_BUTTON_DPAD_UP,"down":JOY_BUTTON_DPAD_DOWN,"jump":JOY_BUTTON_A,"dash":JOY_BUTTON_RIGHT_SHOULDER,"throw":JOY_BUTTON_LEFT_STICK,"attack":JOY_BUTTON_X,"use":JOY_BUTTON_Y,"gravity":JOY_BUTTON_LEFT_SHOULDER,"magnet":JOY_BUTTON_B,"compiler":JOY_BUTTON_BACK,"pause":JOY_BUTTON_START,"parry":JOY_BUTTON_RIGHT_STICK}
 var completed: Dictionary = {}

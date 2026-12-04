@@ -243,7 +243,7 @@ func enter_level(id: int,resume: bool=false,training: bool=false) -> void:
 	world.died.connect(func(): notify_player("Signal lost   /   restoring checkpoint"))
 	add_child(world)
 	show_hud()
-	if training: notify_player("Training   /   Q special   V cycle   C assist   Down + C ultimate   Esc exits")
+	if training: notify_player("Training   /   %s special   %s cycle   %s assist   Down + assist for Overdrive"%[Profile.key("special"),Profile.key("cycle_special"),Profile.key("assist_call")])
 	elif id==5: notify_player("Hyper Beam   /   Hold %s until charged and release toward a sentry."%Profile.key("special"))
 	elif id==1: notify_player("EULER   /   %s and %s move. %s jumps. Reach the power relay."%[Profile.key("left"),Profile.key("right"),Profile.key("jump")])
 
@@ -511,11 +511,11 @@ func settings() -> void:
 			slider.value=Profile.settings[key]
 			slider.value_changed.connect(func(v): Profile.settings[key]=v; Profile.apply_settings(); Profile.save())
 			ui.add_child(slider)
-		for i in 4:
-			var key: String=["motion","fullscreen","vsync","assist"][i]
-			var title_text: String=["Camera motion","Fullscreen","VSync","Assist mode"][i]
-			ui.button("%s    %s"%[title_text,"On" if Profile.settings[key] else "Off"],333,110+i*36,220,26,toggle.bind(key))
-		ui.label("Assist extends hit recovery. Set an audio slider to zero to mute.",23,258,590,29,12,UI.DIM)
+		for i in 6:
+			var key: String=["motion","fullscreen","vsync","assist","full_fx","replay"][i]
+			var title_text: String=["Camera motion","Fullscreen","VSync","Assist mode","Full combat effects","Finisher replay"][i]
+			ui.button("%s    %s"%[title_text,"On" if Profile.settings[key] else "Off"],333,100+i*29,220,26,toggle.bind(key))
+		ui.label("Assist extends hit recovery. Set an audio slider to zero to mute.",23,272,590,29,12,UI.DIM)
 	else:
 		var i:=0
 		for action: String in Profile.KEYS:
@@ -628,6 +628,8 @@ func _input(event: InputEvent) -> void:
 			"pause","compiler","transmission": show_hud()
 			"title": confirm("quit")
 			"crew": crew_log.back()
+			"sparring","sparring_report","support": combat_lab()
+			"combat_lab": world_map()
 			"operations": title()
 			"duel","pursuit","freight","op_result": operations()
 			"confirm": cancel_confirm()
@@ -697,12 +699,28 @@ func combat_lab() -> void:
 	page("combat_lab",1)
 	ui.header("FIELD SIMULATION","Combat laboratory")
 	ui.label("Hold %s to charge Hyper Beam. Release into the guardian’s red sightline to clash. Time one parry at the gold marker."%Profile.key("special"),24,84,582,62,16,UI.PAPER,true)
-	ui.label("Cycle specials with %s. Hold Down while cycling to select an ultimate. Use %s for an assist or Down + assist for Overdrive."%[Profile.key("cycle_special"),Profile.key("assist_call")],24,156,582,55,14,UI.DIM,true)
-	ui.label("Training grants all combat moves and a practice partner. Your campaign save stays at its last checkpoint.",24,218,580,44,13,UI.ACCENT,true)
+	ui.label("Cycle specials with %s. Hold Down while cycling to select an ultimate. Use %s for an assist, Up + assist to tag, or Down + assist for Overdrive."%[Profile.key("cycle_special"),Profile.key("assist_call")],24,156,582,55,14,UI.DIM,true)
+	ui.label("Same target within 4s · Slash → Heavy for Crosscut · Air Slash → Ground Slam for Meteor Driver · Dimensional Slash → Chain Lightning for Arc Relay.",24,218,580,44,13,UI.ACCENT,true)
 	ui.button("Start simulation",24,285,152,30,func(): enter_level(32,false,true),true)
 	ui.button("Choose support",186,285,146,30,support_menu)
-	ui.button("Back to map",344,285,139,30,world_map)
+	ui.button("Duo sparring",344,285,132,30,duo_sparring)
+	ui.button("Back to map",487,285,126,30,world_map)
 	ui.focus_first()
+
+func duo_sparring() -> void:
+	page("sparring",1)
+	ui.clear()
+	var duel:=GuardianDuel.new()
+	duel.duo=true
+	duel.realm=1
+	duel.support_index=support_index if support_index>=0 and support_index!=Profile.subject else (1 if Profile.subject==0 else 0)
+	ui.add_child(duel)
+	duel.completed.connect(func(won:bool):
+		page("sparring_report",1)
+		ui.header("DUO SPARRING","Team victory" if won else "Team defeated")
+		ui.button("Fight again",24,280,146,30,duo_sparring,true)
+		ui.button("Combat lab",184,280,146,30,combat_lab)
+		ui.focus_first(),CONNECT_DEFERRED)
 
 func support_menu() -> void:
 	page("support",1)

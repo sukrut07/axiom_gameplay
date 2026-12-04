@@ -62,6 +62,7 @@ var bay_pattern := 0
 var lesson := false
 var death_time := 0.0
 var shake := 0.0
+var shake_axis:=Vector2.RIGHT
 var field_repel := false
 var field_timer := 0.0
 var intro_time := 0.0
@@ -282,11 +283,12 @@ func _strike(origin: Vector2, facing: Vector2, damage: int) -> void:
 		var diff:=enemy.position-origin
 		if diff.length()<player.reach+(14 if enemy.boss else 0) and (diff.normalized().dot(facing)>-.15 or diff.length()<22):
 			var push:=facing if facing!=Vector2.ZERO else origin.direction_to(enemy.position)
-			enemy.take_hit(damage,push)
-			style_hit("Ground slam" if facing==Vector2.ZERO else ("Air slash" if not player.is_on_floor() else "Strike"))
+			var kind:="Ground slam" if facing==Vector2.ZERO else ("Heavy slash" if player.power_strike else ("Strike" if player.is_on_floor() else "Air slash"))
+			combat.melee_hit(enemy,damage,push,kind)
 			if facing!=Vector2.ZERO: player.performed("strike")
 			player.impact_hold=.10 if enemy.dying else (.075 if damage>=4 else .04)
 			burst(enemy.position)
+			shake_axis=push.normalized()
 			shake=maxf(shake,.38 if damage>=4 else .15)
 			Sound.cue("hit")
 
@@ -558,7 +560,7 @@ func _physics_process(dt: float) -> void:
 	camera.zoom=camera.zoom.lerp(Vector2.ONE*zoom_target,1-exp(-dt*5))
 	var follow:=clampf(player.position.x+lead,320,length-320)
 	camera.position=Vector2(roundf(lerpf(camera.position.x,follow,1-exp(-dt*7))),180)
-	camera.offset=Vector2(sin(clock*110),cos(clock*95))*shake*12 if Profile.settings.motion else Vector2.ZERO
+	camera.offset=(shake_axis*sin(clock*110)+shake_axis.orthogonal()*cos(clock*95)*.35)*shake*12 if Profile.settings.motion else Vector2.ZERO
 	sky.scroll=camera.position.x-320
 	player.queue_redraw()
 	queue_redraw()

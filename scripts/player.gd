@@ -3,6 +3,7 @@ extends CharacterBody2D
 signal struck(origin: Vector2, facing: Vector2, damage: int)
 signal landing_impact(speed: float)
 signal perfect_dodge(origin: Vector2)
+signal perfect_parry(origin: Vector2)
 signal fallen
 signal changed
 var art := ActorArt.new()
@@ -148,6 +149,9 @@ func hurt(source: Vector2, amount: int = 1) -> void:
 			Sound.cue("parry")
 		return
 	if parry_time>0:
+		if parry_time>.18:
+			perfect_parry.emit(source)
+		parry_time=0
 		Sound.cue("parry")
 		struck.emit(global_position,(source-global_position).normalized(),3)
 		energy = minf(100,energy+14)
@@ -198,6 +202,8 @@ func revive(at: Vector2) -> void:
 func _physics_process(dt: float) -> void:
 	if dead: return
 	if impact_hold>0:
+		if attack_time>0 and Input.is_action_just_pressed("attack") and not (Profile.gamepad and Input.is_action_pressed("special")):
+			attack_buffer=maxf(attack_time,.15)+dt
 		impact_hold-=dt
 		return
 	var tangent := Vector2(gravity.y,-gravity.x)

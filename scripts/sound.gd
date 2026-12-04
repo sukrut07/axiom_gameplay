@@ -6,6 +6,12 @@ var music := AudioStreamPlayer.new()
 var voices: Array[AudioStreamPlayer] = []
 var current := ""
 var next_voice := 0
+var clips := {}
+
+func _enter_tree() -> void:
+	for filename in ResourceLoader.list_directory("res://assets/audio/"):
+		if filename.ends_with(".wav"):
+			clips[filename.get_basename()]=load("res://assets/audio/"+filename)
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -43,7 +49,7 @@ func cue(id: String, pitch := 1.0) -> void:
 	if DisplayServer.get_name()=="headless": return
 	var voice := voices[next_voice]
 	next_voice = (next_voice+1)%voices.size()
-	voice.stream = load("res://assets/audio/%s.wav"%id)
+	voice.stream = clips[id]
 	voice.pitch_scale = pitch * randf_range(.9,1.1)
 	voice.play()
 

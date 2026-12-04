@@ -1,6 +1,8 @@
 class_name GuardianDuel
 extends Node2D
 var support_index:=-1
+var duo:=false
+var opponents:Array[Sentinel]=[]
 var combat=preload("res://scenes/combat/combat_stage.tscn").instantiate()
 var forecast := 0
 signal completed(won: bool)
@@ -14,6 +16,10 @@ var scenery:=RealmBackdrop.new()
 var forest: Sprite2D
 var time:=0.0
 var over:=false
+var highlights: Array[Dictionary]=[]
+var replay_elapsed:=-1.0
+const REPLAY_SAMPLES:=18
+const SAMPLE_INTERVAL:=3 # Sample at 20 Hz with the default physics clock.
 var flash:=0.0
 var hit_at:=Vector2.ZERO
 
@@ -28,6 +34,7 @@ func wall(rect: Rect2) -> void:
 	add_child(b)
 
 func _ready() -> void:
+	process_mode=Node.PROCESS_MODE_PAUSABLE
 	add_child(scenery)
 	scenery.configure(realm)
 	if realm in [0,2,3]:
@@ -48,8 +55,8 @@ func _ready() -> void:
 	ridge.position=Vector2(-30,103)
 	add_child(ridge)
 	wall(Rect2(-10,298,660,90))
-	wall(Rect2(-16,0,20,300))
-	wall(Rect2(636,0,20,300))
+	wall(Rect2(-16,235,20,65))
+	wall(Rect2(636,235,20,65))
 	var floor_art:=TextureRect.new()
 	floor_art.texture=load("res://assets/terrain/%s.png"%Campaign.TERRAIN[realm])
 	floor_art.position=Vector2(0,298)
@@ -66,28 +73,29 @@ func _ready() -> void:
 	if pilot_guardian:
 		fighter.art.equip("boss")
 		fighter.art.position.y=15
-	rival.target=fighter
-	rival.realm=realm
-	rival.boss=true
-	rival.scale=Vector2.ONE*1.55
-	rival.position=Vector2(425,268)
-	add_child(rival)
-	fighter.struck.connect(func(origin: Vector2, direction: Vector2, power: int):
-		var delta_pos:=rival.position-origin
-		if delta_pos.length()<fighter.reach*1.4+20 and (direction.dot(delta_pos)>0 or delta_pos.length()<25):
-			rival.take_hit(power,direction)
-			fighter.impact_hold=.10 if rival.dying else (.075 if power>=4 else .04)
-			hit_at=rival.position
-			flash=.24
-			Sound.cue("hit"))
-	fighter.perfect_dodge.connect(func(_origin): rival.slow_time=maxf(rival.slow_time,.45))
+	opponents.append(rival)
+	if duo: opponents.append(Sentinel.new())
+	for i in opponents.size():
+		var enemy:=opponents[i]
+		enemy.target=fighter
+		enemy.realm=(realm+i)%8
+		enemy.boss=true
+		enemy.scale=Vector2.ONE*1.55
+		enemy.position=Vector2(425+i*90,268)
+		add_child(enemy)
+		combat.foes.append(enemy)
+	fighter.struck.connect(resolve_strike)
+	fighter.perfect_dodge.connect(func(_origin):
+		for enemy in opponents:
+			if is_instance_valid(enemy): enemy.slow_time=maxf(enemy.slow_time,.45))
 	combat.actor=fighter
-	combat.foes.append(rival)
+	combat.active_subject=guest_subject if guest_subject>=0 else Profile.subject
+	combat.training=duo
 	combat.level=11+realm*4
 	combat.arena=true
 	combat.partner=support_index
 	add_child(combat)
-	rival.destroyed.connect(func(_at): finish(true))
+	for enemy in opponents: enemy.destroyed.connect(opponent_down)
 	fighter.fallen.connect(func(): finish(false))
 	var display:=Node2D.new()
 	add_child(display)
@@ -95,15 +103,66 @@ func _ready() -> void:
 	display.name="Display"
 	Sound.track("fight")
 
+func resolve_strike(origin: Vector2, direction: Vector2, power: int) -> void:
+	for enemy in opponents:
+		if not is_instance_valid(enemy) or enemy.dying: continue
+		var delta_pos:=enemy.position-origin
+		if delta_pos.length()>=fighter.reach*1.4+20: continue
+		if not direction.is_zero_approx() and direction.dot(delta_pos)<=0 and delta_pos.length()>=25: continue
+		var kind:="Ground slam" if direction.is_zero_approx() else ("Heavy slash" if fighter.power_strike else ("Strike" if fighter.is_on_floor() else "Air slash"))
+		combat.melee_hit(enemy,power,delta_pos if direction.is_zero_approx() else direction,kind)
+		fighter.impact_hold=.10 if enemy.dying else (.075 if power>=4 else .04)
+		hit_at=enemy.position
+		flash=.24
+		Sound.cue("hit")
+
+func opponent_down(_at: Vector2) -> void:
+	for enemy in opponents:
+		if is_instance_valid(enemy) and not enemy.dying:
+			rival=enemy
+			return
+	finish(true)
+
 func finish(won: bool) -> void:
 	if over: return
 	over=true
+	if won: fighter.art.pose("combo")
 	fighter.set_physics_process(false)
-	rival.set_physics_process(false)
+	for enemy in opponents:
+		if is_instance_valid(enemy): enemy.set_physics_process(false)
 	await get_tree().create_timer(.45,false).timeout
+	if won and Profile.settings.replay and highlights.size()>1:
+		replay_elapsed=0
+		combat.get_node("Callouts").hide()
+		await get_tree().create_timer(highlights.size()*.05,false).timeout
 	if is_inside_tree(): completed.emit(won)
 
+func _physics_process(_dt: float) -> void:
+	if over: return
+	for enemy in opponents:
+		if not is_instance_valid(enemy) or enemy.dying: continue
+		if enemy.position.x<0 or enemy.position.x>640 or enemy.position.y<0:
+			combat.hit_kind="Dimensional"
+			enemy.take_hit(enemy.hp,fighter.position.direction_to(enemy.position))
+			combat.hit_kind=""
+	if over: return
+	if duo and combat.assist_wait<=0 and combat.nearest(fighter.position,140):
+		combat.summon()
+	if fighter.position.x<0 or fighter.position.x>640 or fighter.position.y<0:
+		fighter.die()
+		return
+	if Profile.settings.replay and Engine.get_physics_frames()%SAMPLE_INTERVAL==0:
+		if highlights.size()>=REPLAY_SAMPLES: highlights.pop_front()
+		var poses: Array[Dictionary]=[]
+		for body in [fighter]+opponents:
+			if not is_instance_valid(body) or (body is Sentinel and body.dying): continue
+			var art:ActorArt=body.art
+			var tex:=art.sprite_frames.get_frame_texture(art.animation,art.frame)
+			poses.append({"at":art.global_position,"scale":art.global_scale,"offset":art.offset,"tex":tex,"flip":art.flip_h})
+		highlights.append({"poses":poses,"beams":combat.marks.duplicate(true)})
+
 func _process(dt: float) -> void:
+	if replay_elapsed>=0: replay_elapsed+=dt
 	time+=dt
 	flash=maxf(0,flash-dt)
 	ridge.position.x=roundf(-30-fighter.position.x*.07+sin(time*.25)*3)
@@ -114,11 +173,23 @@ func _process(dt: float) -> void:
 	$Display.queue_redraw()
 
 func draw_hud(d: Node2D) -> void:
+	if replay_elapsed>=0:
+		d.draw_rect(Rect2(0,54,640,270),Color("#10202b"))
+		var sample:=highlights[mini(int(replay_elapsed/.05),highlights.size()-1)]
+		for pose in sample.poses:
+			var tex:Texture2D=pose.tex
+			var scale_factor:Vector2=pose.scale
+			if pose.flip: scale_factor.x*=-1
+			d.draw_set_transform(pose.at,0,scale_factor)
+			d.draw_texture(tex,pose.offset-tex.get_size()*.5)
+		d.draw_set_transform(Vector2.ZERO)
+		for beam in sample.beams: d.draw_line(beam.a,beam.b,beam.color,beam.width)
+		d.draw_string(ConsoleUI.FONT,Vector2(22,82),"FINISHER REPLAY",HORIZONTAL_ALIGNMENT_LEFT,-1,14,Color.WHITE)
 	for i in 2:
 		var x:=14+318*i
 		d.draw_rect(Rect2(x,12,295,38),Color("#101c25ef"))
 		var hp:=float(fighter.health)/fighter.max_health if i==0 else (float(rival.hp)/rival.maximum if is_instance_valid(rival) else 0.)
-		d.draw_string(ConsoleUI.FONT,Vector2(x+8,30),("Warden shell" if pilot_guardian else Campaign.SUBJECTS[guest_subject if guest_subject >= 0 else Profile.subject]) if i==0 else Campaign.GUARDIANS[realm],HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color.WHITE)
+		d.draw_string(ConsoleUI.FONT,Vector2(x+8,30),("Warden shell" if pilot_guardian else Campaign.SUBJECTS[combat.active_subject]) if i==0 else (Campaign.GUARDIANS[rival.realm] if is_instance_valid(rival) else Campaign.GUARDIANS[realm]),HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color.WHITE)
 		d.draw_rect(Rect2(x+8,36,279,6),Color("#3a4144"))
 		d.draw_rect(Rect2(x+8,36,279*clampf(hp,0.,1.),6),Color("#b3e7bc") if i==0 else Color("#ef996a"))
 	d.draw_rect(Rect2(0,329,640,31),Color("#101c25ef"))

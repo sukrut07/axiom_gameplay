@@ -10,7 +10,8 @@ func check(ok: bool, what: String) -> void:
 
 func snap(name_tag: String) -> void:
 	if capture:
-		await RenderingServer.frame_post_draw
+		await get_tree().process_frame
+		RenderingServer.force_draw(false)
 		get_viewport().get_texture().get_image().save_png(OS.get_environment("AXIOM_SCREENSHOTS").path_join(name_tag+".png"))
 
 func _ready() -> void:
@@ -23,12 +24,22 @@ func _ready() -> void:
 
 func run() -> void:
 	capture=not OS.get_environment("AXIOM_SCREENSHOTS").is_empty() and DisplayServer.get_name()!="headless"
+	Profile.settings=Profile.DEFAULTS.duplicate()
+	Profile.apply_settings()
 	Profile.new_run()
 	app=preload("res://scenes/main.tscn").instantiate()
 	add_child(app)
 	app.title()
+	if "--combat-profile" in OS.get_cmdline_user_args():
+		await profile_arena()
+		await Sound.finish_audio()
+		get_tree().quit(0 if failures.is_empty() else 1)
+		return
 	await snap("title")
 	await operations_checks()
+	print("Checking duo sparring")
+	await duo_checks()
+	print("Checking crew encounters")
 	await crew_checks()
 	await physics_interactions()
 	await onboarding_chain()
@@ -302,6 +313,7 @@ func operations_checks() -> void:
 	for i in 3: await get_tree().physics_frame
 	check(app.mode=="op_result","Pursuit extraction missing")
 	for realm in 8:
+		print("Checking guardian duel ",realm+1)
 		app.begin_duel(realm,realm%2==1)
 		var arena: GuardianDuel=app.ui.get_child(0)
 		for tick in 18: await get_tree().physics_frame
@@ -312,7 +324,31 @@ func operations_checks() -> void:
 		Input.action_release("down")
 		for tick in 25: await get_tree().physics_frame
 		check(arena.rival.hp<=arena.rival.maximum-5,"Heavy strike did not connect in arena %d"%realm)
-		arena.rival.take_hit(100,Vector2.RIGHT)
+		if realm==0:
+			arena.fighter.position=arena.rival.position-Vector2(96,0)
+			arena.fighter.facing=1
+			arena.fighter.energy=100
+			arena.combat.prepare_enemy_beam(arena.rival)
+			Input.action_press("special")
+			await ticks(65)
+			Input.action_release("special")
+			await ticks(2)
+			check(arena.combat.clash>0,"Charged Hyper Beam missed the telegraphed clash")
+			var remaining:float=arena.combat.clash
+			get_tree().paused=true
+			await ticks(6)
+			check(is_equal_approx(arena.combat.clash,remaining),"Pause advanced the clash timer")
+			get_tree().paused=false
+			await snap("beam-clash")
+			await ticks(68)
+			Input.action_press("parry")
+			await ticks(2)
+			Input.action_release("parry")
+			await ticks(52)
+			check(arena.combat.shots_won==1 and arena.rival.dying,"Timed clash did not finish the guardian")
+			await snap("clash-ko")
+		else:
+			arena.rival.take_hit(100,Vector2.RIGHT)
 		for tick in 35: await get_tree().physics_frame
 		check(app.mode=="op_result","Arena result missing")
 	app.title()
@@ -322,6 +358,7 @@ func crew_checks() -> void:
 	app.open_crew("operations")
 	var book: CrewLog = app.crew_log
 	for i in Campaign.ACTORS.size():
+		print("Checking crew account ",i+1)
 		book.brief(i)
 		book.brief(i,true)
 		book.start()
@@ -393,4 +430,61 @@ func crew_checks() -> void:
 	book.catalog()
 	await snap("crew-log")
 	book.back()
+	app.title()
+
+# Run without --fixed-fps to measure actual presentation intervals on this display.
+func profile_arena() -> void:
+	app.begin_duel(7)
+	var arena:GuardianDuel=app.ui.get_child(0)
+	Profile.settings.replay=true
+	Profile.settings.motion=true
+	arena.combat.training=true
+	arena.combat.partner=1
+	arena.rival.hp=1000
+	arena.rival.maximum=1000
+	await ticks(30)
+	var samples:Array[float]=[]
+	var last:=Time.get_ticks_usec()
+	for frame in 300:
+		if frame%30==0:
+			arena.combat.overdrive=100
+			arena.combat.ultimate_index=int(frame/30)%5
+			arena.combat.unleash()
+		await RenderingServer.frame_post_draw
+		var now:=Time.get_ticks_usec()
+		samples.append((now-last)/1000.)
+		last=now
+	samples.sort()
+	print("Rendered combat: 300 frames, median %.2f ms, p95 %.2f ms, max %.2f ms"%[samples[150],samples[284],samples.back()])
+	arena.rival.position=Vector2(647,190)
+	await ticks(32)
+	check(arena.over and arena.replay_elapsed>=0,"Ring-out did not start the optional replay")
+	await snap("ring-out-replay")
+	await ticks(62)
+	check(app.mode=="op_result","Replay did not return to duel results")
+
+func duo_checks() -> void:
+	var before:=Profile.points
+	app.combat_lab()
+	app.duo_sparring()
+	var arena:GuardianDuel=app.ui.get_child(0)
+	await ticks(2)
+	var partner:int=arena.combat.partner
+	Input.action_press("up")
+	Input.action_press("assist_call")
+	await ticks(2)
+	Input.action_release("assist_call")
+	Input.action_release("up")
+	check(arena.combat.active_subject==partner,"Tag did not equip the selected partner")
+	arena.combat.assist_wait=0
+	arena.fighter.position=arena.rival.position-Vector2(40,0)
+	var hp:=arena.rival.hp
+	await ticks(12)
+	check(arena.rival.hp<hp,"AI assist missed the first guardian")
+	arena.rival.take_hit(100,Vector2.UP)
+	await ticks(45)
+	check(app.mode=="sparring" and not arena.over,"First KO ended a duo match")
+	arena.rival.take_hit(100,Vector2.RIGHT)
+	await ticks(36)
+	check(app.mode=="sparring_report" and before==Profile.points,"Duo simulation result or reward isolation failed")
 	app.title()

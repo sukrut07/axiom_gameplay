@@ -14,6 +14,7 @@ var level := 5
 var training := false
 var arena := false
 var partner := -1
+var active_subject := -1
 var selected := 0
 var chord_used:=false
 var charge := -1.0
@@ -44,7 +45,22 @@ var last_ko := -10.0
 var hit_kind := ""
 var last_move := ""
 var shots_won := 0
+var clean_round := true
+var beam_glow:=PointLight2D.new()
+var intro_left := 0.0
+var intro_portrait: Texture2D
+var rival_portrait: Texture2D
 var hud: Node2D
+var previous_hits := {}
+var chain_count := 0
+var chain_until := 0.0
+var combo_label := ""
+var cinematic_left := 0.0
+var cinematic_length := 0.0
+var cinematic_at := Vector2.ZERO
+var cutin: Texture2D
+var grade := ColorRect.new()
+var grade_material := ShaderMaterial.new()
 var shield_time := 0.0
 var absorbed := 0
 var stocks := 0
@@ -53,24 +69,83 @@ var ultimate_index := 0
 const ULTIMATES := ["Reality Breaker","Event Horizon","Temporal Execution","Polarity Collapse","Dimensional Cataclysm","Twin Singularity"]
 
 func _ready() -> void:
+	if active_subject<0: active_subject=Profile.subject
 	hud=$Callouts/Display
 	hud.draw.connect(draw_hud)
+	grade_material.shader=preload("res://shaders/combat_impact.gdshader")
+	grade.material=grade_material
+	grade.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	$Callouts.add_child(grade)
+	$Callouts.move_child(grade,0)
+	grade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	grade.hide()
+	var gradient:=Gradient.new()
+	gradient.colors=PackedColorArray([Color.WHITE,Color(1,1,1,0)])
+	var falloff:=GradientTexture2D.new()
+	falloff.gradient=gradient
+	falloff.fill=GradientTexture2D.FILL_RADIAL
+	falloff.fill_from=Vector2(.5,.5)
+	falloff.fill_to=Vector2(1,.5)
+	beam_glow.texture=falloff
+	beam_glow.texture_scale=2
+	beam_glow.color=BLUE
+	beam_glow.hide()
+	add_child(beam_glow)
+	actor.changed.connect(func():
+		clean_round=false
+		clear_chain())
 	for enemy in foes: track(enemy)
 	actor.fallen.connect(reset_moves)
 	actor.perfect_dodge.connect(func(_origin): gain("Perfect dodge",12))
+	actor.perfect_parry.connect(func(origin):
+		var enemy:=nearest(origin,42)
+		if enemy: enemy.slow_time=maxf(enemy.slow_time,.36)
+		actor.effect("fracture",actor.position,actor.position.direction_to(origin),BLUE)
+		announce("PERFECT PARRY")
+		gain("Perfect parry",12)
+		scored.emit("Perfect parry"))
 	actor.absorb_attack=absorb
 	if training: overdrive=100
-	if arena: announce("FIGHT","fight")
+	if arena and not foes.is_empty():
+		$Callouts.layer=actor.get_canvas_layer_node().layer+1 if actor.get_canvas_layer_node() else 4
+		intro_left=.75
+		intro_portrait=actor.art.sprite_frames.get_frame_texture("idle",0)
+		rival_portrait=foes[0].art.sprite_frames.get_frame_texture("idle",0)
+		announce("FIGHT","fight")
 
 func track(enemy: Sentinel) -> void:
 	enemy.destroyed.connect(knockout.bind(enemy))
 	enemy.impacted.connect(func():
 		if not actor.dead: gain(hit_kind if hit_kind!="" else "Strike",6))
 
+func clear_chain() -> void:
+	previous_hits.clear()
+	chain_count=0
+	combo_label=""
+
+func cinematic(at: Vector2, duration: float, portrait: Texture2D = null) -> void:
+	cinematic_at=at
+	cinematic_length=duration
+	cinematic_left=duration
+	cutin=portrait
+	grade.visible=Profile.settings.full_fx
+
 func reset_moves() -> void:
+	clear_chain()
+	intro_left=0
+	assist_wait=0
+	cooldown=0
+	last_ko=-10
+	last_move=""
+	next_beam=3.5
+	cinematic_left=0
+	cutin=null
+	grade.hide()
+	banner_left=0
 	charge=-1
 	clash=0
 	warning=0
+	beam_glow.hide()
 	emitter=null
 	shield_time=0
 	absorbed=0
@@ -94,6 +169,8 @@ func absorb(_source: Vector2, amount: int) -> bool:
 
 func release_shield() -> void:
 	shield_time=0
+	actor.effect("fracture",actor.position,-actor.gravity,BLUE)
+	if absorbed>0: Sound.cue("shatter")
 	if absorbed>0: radial(actor.position,74,absorbed+1,"Shield release")
 	absorbed=0
 
@@ -103,11 +180,20 @@ func announce(title: String, voice := "") -> void:
 	if voice!="": Sound.callout(voice)
 
 func knockout(at: Vector2, enemy: Sentinel) -> void:
+	intro_left=0
 	var title:="FINAL K.O." if enemy.boss else "K.O."
-	if hit_kind!="": title=hit_kind.to_upper()+"  K.O."
+	if hit_kind!="": title=hit_kind.to_upper()+("  FINAL K.O." if enemy.boss else "  K.O.")
+	for foe in foes:
+		if is_instance_valid(foe) and not foe.dying and foe.position.distance_to(at)<180:
+			foe.slow_time=maxf(foe.slow_time,.22)
+	if arena and foes.size()>1 and not nearest(at,INF): title="TEAM WIPE"
 	if clock-last_ko<.7: title="DOUBLE K.O."
+	if arena and clean_round and not nearest(at,INF): title="PERFECT  ·  "+title
 	last_ko=clock
-	announce(title,"double" if title=="DOUBLE K.O." else "ko")
+	previous_hits.erase(enemy.get_instance_id())
+	cinematic(at,.60)
+	actor.effect("fracture",at,-actor.gravity,RED)
+	announce(title,"double" if title.contains("DOUBLE K.O.") else "ko")
 	actor.effect("slam",at,-actor.gravity,RED)
 	actor.impact_hold=.105
 
@@ -142,12 +228,46 @@ func nearest(at: Vector2, radius: float) -> Sentinel:
 			radius=d
 	return best
 
+func melee_hit(enemy: Sentinel, power: int, direction: Vector2, kind: String) -> void:
+	damage(enemy,power,direction,kind)
+
 func damage(enemy: Sentinel, power: int, push: Vector2, kind: String) -> void:
 	if not is_instance_valid(enemy) or enemy.dying: return
-	hit_kind=kind
+	var id:=enemy.get_instance_id()
+	var previous: Dictionary=previous_hits.get(id,{})
+	var recipe: String=""
+	if clock<=float(previous.get("until",-1)):
+		match [previous.kind,kind]:
+			["Strike","Dimensional Slash"],["Air slash","Dimensional Slash"]: recipe="Rift Cutter"
+			["Assist launcher","Heavy slash"]: recipe="Relay Hammer"
+			["Temporal Bomb","Hyper Beam"]: recipe="Time Fracture"
+			["Strike","Heavy slash"]: recipe="Crosscut"
+			["Air slash","Ground slam"]: recipe="Meteor Driver"
+			["Dimensional Slash","Chain Lightning"]: recipe="Arc Relay"
+	if chain_until<clock: chain_count=0
+	chain_count+=1
+	chain_until=clock+2
+	if recipe!="":
+		power+=2
+		if recipe=="Crosscut": push=(push.normalized()-actor.gravity*.65).normalized()
+		elif recipe=="Meteor Driver": push=actor.gravity
+		elif recipe=="Arc Relay": actor.energy=minf(100,actor.energy+8)
+		combo_label=recipe
+		previous_hits.erase(id)
+		actor.effect("fracture",enemy.position,push,BLUE)
+		Sound.cue("heavy",.82)
+	else:
+		if chain_count==1: combo_label=""
+		previous_hits[id]={"kind":kind,"until":clock+RULES.finisher_window}
+	hit_kind=recipe if recipe!="" else kind
+	var counter:=enemy.windup and power>=4
 	enemy.take_hit(power,push.normalized())
+	if counter and not enemy.dying:
+		announce("COUNTER HIT")
+		gain("Counter",8)
+		actor.effect("fracture",enemy.position,push,RED)
 	hit_kind=""
-	scored.emit(kind)
+	scored.emit(recipe if recipe!="" else kind)
 
 func line_hits(a: Vector2,b: Vector2,power: int,kind: String) -> void:
 	if a.distance_squared_to(b)<1: return
@@ -163,9 +283,9 @@ func radial(at: Vector2,radius: float,power: int,kind: String) -> void:
 		if is_instance_valid(enemy) and enemy.position.distance_to(at)<radius:
 			damage(enemy,power,at.direction_to(enemy.position)-actor.gravity*.35,kind)
 
-func mark(a: Vector2,b: Vector2,tint: Color,width: float,duration:=.25) -> void:
+func mark(a: Vector2,b: Vector2,tint: Color,width: float,duration:=.25, lightning:=false) -> void:
 	if marks.size()>=16: marks.pop_front()
-	marks.append({"a":a,"b":b,"color":tint,"width":width,"life":duration})
+	marks.append({"a":a,"b":b,"color":tint,"width":width,"life":duration,"lightning":lightning})
 
 func fire_beam(power: float) -> bool:
 	if cooldown>0 or not actor.spend(RULES.moves[0].cost): return false
@@ -184,6 +304,7 @@ func fire_beam(power: float) -> bool:
 			announce("BEAM CLASH")
 			return true
 	line_hits(beam_start,beam_end,2+roundi(power*4),"Hyper Beam")
+	actor.effect("scorch",beam_end,-dir,BLUE)
 	mark(beam_start,beam_end,BLUE,16+power*15,.32)
 	return true
 
@@ -247,6 +368,18 @@ func activate() -> bool:
 	var power:int=move_data().damage
 	var at:=enemy.position if enemy else actor.position+aim()*100
 	match kind:
+		"Scatter Blast":
+			var direction:=aim()
+			for angle in [-.26,0.,.26]: shot(actor.position,direction.rotated(angle),kind,power)
+		"Double Beam":
+			var direction:=aim()
+			for side in [-1,1]:
+				var start:Vector2=actor.position+direction.orthogonal()*side*7
+				var end:=trace(start,start+direction*RULES.beam_range)
+				mark(start,end,BLUE,10)
+				line_hits(start,end,power,kind)
+		"Energy Mine":
+			fields.append({"at":trace(actor.position,actor.position+aim()*24),"kind":kind,"damage":power,"life":.9})
 		"Reality Shield":
 			shield_time=3.5
 			absorbed=0
@@ -268,7 +401,7 @@ func activate() -> bool:
 						radius=d
 				if next==null: break
 				used.append(next)
-				mark(origin,next.position,Color("#eddd89"),8)
+				mark(origin,next.position,Color("#eddd89"),8,.25,true)
 				damage(next,power,next.position-origin,kind)
 				origin=next.position
 		"Magnetic Railgun":
@@ -283,7 +416,8 @@ func activate() -> bool:
 				var start:=actor.position+Vector2.from_angle(TAU*i/3)*18
 				shot(start,start.direction_to(at),kind,power)
 		_: shot(actor.position,aim(),kind,power)
-	Sound.cue("freeze" if kind=="Temporal Bomb" else "flip")
+	var cue:String={"Reality Shield":"shield","Scatter Blast":"scatter","Dimensional Slash":"strike","Double Beam":"beam_hit","Temporal Bomb":"freeze"}.get(kind,"flip")
+	Sound.cue(cue)
 	return true
 
 func update_payloads(dt: float) -> void:
@@ -299,7 +433,7 @@ func update_payloads(dt: float) -> void:
 		if f.kind in ["Orbital Strike","Plasma Rain"]:
 			var count:=3 if f.kind=="Plasma Rain" else 1
 			for n in count:
-				var offset:=Vector2((n-(count-1)*.5)*36,0)
+				var offset:=actor.gravity.orthogonal()*(n-(count-1)*.5)*36
 				var start:Vector2=f.at+offset-actor.gravity*90
 				var end:=trace(start,start+actor.gravity*145)
 				mark(start,end,RED,18)
@@ -343,6 +477,18 @@ func update_payloads(dt: float) -> void:
 						break
 		if consumed or p.life<=0: projectiles.remove_at(i)
 
+func tag_partner() -> bool:
+	if partner<0 or partner==active_subject or assist_wait>0 or is_instance_valid(ally): return false
+	if not training and not Profile.can_select(partner): return false
+	var previous:=active_subject
+	active_subject=partner
+	partner=previous
+	actor.art.equip(Campaign.ACTORS[active_subject])
+	actor.effect("blink",actor.position,-actor.gravity,BLUE)
+	assist_wait=RULES.assist_cooldown
+	announce(Campaign.SUBJECTS[active_subject].to_upper())
+	return true
+
 func summon() -> bool:
 	if assist_wait>0 or partner<0 or not (training or Profile.can_select(partner)): return false
 	assist_wait=RULES.assist_cooldown
@@ -376,6 +522,7 @@ func unleash() -> bool:
 	if ultimate_name=="Twin Singularity" and not summon(): return false
 	overdrive=0
 	announce(ultimate_name.to_upper())
+	cinematic(actor.position,.65,actor.art.sprite_frames.get_frame_texture("attack",0))
 	var enemy:=nearest(actor.position,320)
 	var at:=enemy.position if enemy else actor.position+aim()*100
 	match ultimate_name:
@@ -393,15 +540,31 @@ func unleash() -> bool:
 				shot(start,start.direction_to(at),ultimate_name,3)
 		"Polarity Collapse":
 			for i in 10: shot(actor.position,Vector2.from_angle(TAU*i/10),ultimate_name,4)
-	Sound.cue("heavy")
+	Sound.cue("overdrive")
 	return true
 
 func _physics_process(dt: float) -> void:
 	clock+=dt
+	intro_left=maxf(0,intro_left-dt)
+	if cinematic_left>0:
+		cinematic_left=maxf(0,cinematic_left-dt)
+		var weight:=sin(PI*cinematic_left/cinematic_length)
+		var point:=get_canvas_transform()*cinematic_at
+		grade_material.set_shader_parameter("focus",point/get_viewport_rect().size)
+		grade_material.set_shader_parameter("strength",weight)
+		grade_material.set_shader_parameter("motion",1.0 if Profile.settings.motion else 0.0)
+		grade.visible=cinematic_left>0 and Profile.settings.full_fx
+	if chain_count>0 and clock>chain_until:
+		chain_count=0
+		combo_label=""
 	banner_left=maxf(0,banner_left-dt)
 	for i in range(marks.size()-1,-1,-1):
 		marks[i].life-=dt
 		if marks[i].life<=0: marks.remove_at(i)
+	beam_glow.visible=Profile.settings.full_fx and (not marks.is_empty() or charge>=0 or clash>0)
+	if beam_glow.visible:
+		beam_glow.position=beam_start.lerp(enemy_start,dominance) if clash>0 else (actor.position if marks.is_empty() else marks.back().b)
+		beam_glow.energy=.35+maxf(charge,0)*.25
 	queue_redraw()
 	hud.queue_redraw()
 	if actor.dead or not actor.is_physics_processing(): return
@@ -425,11 +588,14 @@ func _physics_process(dt: float) -> void:
 		chord_used=modifier
 		charge=-1
 		if Input.is_action_pressed("down"): unleash()
+		elif Input.is_action_pressed("up"): tag_partner()
 		else: summon()
-	if not modifier: chord_used=false
-	if not chord_used and Input.is_action_just_pressed("special") and cooldown<=0:
+	if not chord_used and Input.is_action_pressed("special") and Input.is_action_just_pressed("special") and cooldown<=0:
 		if selected==0: charge=0
-		else: activate()
+		elif not modifier: activate()
+	if Profile.gamepad and selected!=0 and not chord_used and Input.is_action_just_released("special"):
+		activate()
+	if not Input.is_action_pressed("special"): chord_used=false
 	if charge>=0:
 		charge=minf(RULES.charge_max,charge+dt)
 		if Input.is_action_just_released("special") or not Input.is_action_pressed("special"):
@@ -443,6 +609,7 @@ func draw_beam(a: Vector2,b: Vector2,col: Color,width: float) -> void:
 	var frame:=int(clock*18)%6+4
 	var rect:=Rect2(frame*16,0,16,16)
 	var t:=Color("#ffd3c3") if col==RED else col
+	draw_line(Vector2.ZERO,Vector2(length,0),Color(col,.09),width+14)
 	draw_line(Vector2.ZERO,Vector2(length,0),Color(col,.23),width+4)
 	draw_texture_rect_region(BODY,Rect2(0,-width*.5,length,width),rect,t)
 	draw_texture_rect_region(START,Rect2(-width*.5,-width*.5,width,width),rect,t)
@@ -450,7 +617,17 @@ func draw_beam(a: Vector2,b: Vector2,col: Color,width: float) -> void:
 	draw_set_transform(Vector2.ZERO)
 
 func _draw() -> void:
-	for m in marks: draw_beam(m.a,m.b,m.color,m.width)
+	for m in marks:
+		if not m.lightning:
+			draw_beam(m.a,m.b,m.color,m.width)
+			continue
+		var nodes:=PackedVector2Array([m.a])
+		var side:Vector2=(m.b-m.a).normalized().orthogonal()
+		for i in range(1,8):
+			nodes.append(Vector2(m.a).lerp(m.b,i/8.)+side*sin(i*21+floor(clock*18))*5)
+		nodes.append(m.b)
+		draw_polyline(nodes,Color(m.color,.3),6)
+		draw_polyline(nodes,m.color,2)
 	if warning>0: draw_dashed_line(enemy_start,enemy_end,RED,1,6)
 	if clash>0:
 		var point:=beam_start.lerp(enemy_start,dominance)
@@ -458,17 +635,54 @@ func _draw() -> void:
 		draw_beam(enemy_start,point,RED,21)
 		draw_arc(point,10,clock,clock+5.4,18,Color.WHITE,2)
 	for p in projectiles:
+		if p.kind=="Dimensional Slash":
+			var angle:=Vector2(p.dir).angle()
+			for layer in 3:
+				var center:Vector2=p.at-p.dir*(12+layer*3)
+				draw_arc(center,22-layer*2,angle-1.1,angle+1.1,14,Color(BLUE,1.0-layer*.28),3-layer*.6)
+			continue
 		draw_line(p.at-p.dir*13,p.at,BLUE,5)
 		draw_circle(p.at,3,Color.WHITE)
-	for f in fields: draw_arc(f.at,10+float(f.life)*52,0,TAU,30,RED,2)
+	for f in fields:
+		var radius:=10+float(f.life)*52
+		if f.kind in ["Singularity Bomb","Reality Implosion","Event Horizon"]:
+			draw_circle(f.at,8+f.life*5,Color("#121324"))
+			for i in 3:
+				var a:=clock*5+TAU*i/3
+				draw_arc(f.at,radius,a,a+1.4,12,BLUE,2)
+		elif f.kind=="Energy Mine":
+			draw_rect(Rect2(Vector2(f.at)-Vector2(5,3),Vector2(10,6)),RED)
+			draw_arc(f.at,6+fmod(clock*18,12),0,TAU,18,RED,1)
+		else: draw_arc(f.at,radius,0,TAU,30,RED,2)
+	if overdrive>=100 and (level>=21 or training) and Profile.settings.full_fx and not actor.dead:
+		var angle:=clock*2
+		for i in 3:
+			draw_arc(actor.position,23+sin(clock*3)*2,angle,angle+.8,9,Color(BLUE,.48),1)
+			angle+=TAU/3
 	if charge>=0 or shield_time>0:
 		var radius:=24.0 if shield_time>0 else 6+charge*13
+		if charge>=0:
+			for i in (8 if Profile.settings.motion else 3):
+				var progress:=fmod(clock*2+i*.37,1)
+				var ray:=Vector2.from_angle(i*2.4)
+				draw_line(actor.position+ray*(radius+progress*15),actor.position+ray*(radius+progress*19),Color(BLUE,1-progress),1)
 		draw_arc(actor.position,radius,clock*3,clock*3+5.8,28,BLUE,2)
 
 func draw_hud() -> void:
+	if chain_count>=2:
+		var caption:="%d HITS  %s"%[chain_count,combo_label.to_upper()]
+		var pulse:=maxf(0,chain_until-clock-1.8)*12 if Profile.settings.motion else 0.0
+		hud.draw_string(FONT,Vector2(16,82-pulse),caption,HORIZONTAL_ALIGNMENT_LEFT,310,15,BLUE)
+	if cinematic_left>0:
+		var bar:=roundi(10*sin(PI*cinematic_left/cinematic_length))
+		hud.draw_rect(Rect2(0,0,640,bar),Color.BLACK)
+		hud.draw_rect(Rect2(0,360-bar,640,bar),Color.BLACK)
+		if cutin:
+			hud.draw_texture_rect(cutin,Rect2(25,76,145,109),false)
 	if level<5 and banner_left<=0: return
 	if arena or training or nearest(actor.position,270)!=null or charge>=0:
 		var text:="%s %s  ·  %s Cycle  ·  OD %d%%"%[Profile.key("special"),move_data().name,Profile.key("cycle_special"),roundi(overdrive)]
+		if Input.is_action_pressed("down"): text+="  ·  "+ULTIMATES[ultimate_index]
 		if charge>=0: text+="  ·  Charge %d%%"%roundi(100*charge/RULES.charge_max)
 		elif cooldown>0: text+="  ·  %.1fs"%cooldown
 		elif shield_time>0: text+="  ·  Shield %d"%(3-absorbed)
@@ -485,6 +699,12 @@ func draw_hud() -> void:
 			hud.draw_rect(Rect2(170+300*.6,91,3,10),Color.GOLD)
 			hud.draw_circle(Vector2(170+300*(1-clash/RULES.clash_duration),97),3,Color.WHITE)
 		hud.draw_string(FONT,Vector2(165,85),title,HORIZONTAL_ALIGNMENT_CENTER,310,12,Color.WHITE)
+	if intro_left>0 and Profile.settings.full_fx:
+		var slide:=roundi(40*intro_left/.75) if Profile.settings.motion else 0
+		hud.draw_texture_rect(intro_portrait,Rect2(92-slide,88,112,84),false)
+		hud.draw_set_transform(Vector2(548+slide,88),0,Vector2(-1,1))
+		hud.draw_texture_rect(rival_portrait,Rect2(0,0,112,84),false)
+		hud.draw_set_transform(Vector2.ZERO)
 	if banner_left>0 and clash<=0:
 		var t:=minf(1,banner_left*4)
 		var y:=134+roundi((1-t)*8) if Profile.settings.motion else 134
