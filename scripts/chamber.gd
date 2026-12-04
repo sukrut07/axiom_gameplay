@@ -36,6 +36,19 @@ var warp_wait := 0.0
 var finished := false
 var boss_dead := false
 var armed := false
+const ANOMALIES := ["Gravity collapse","Magnetic surge","Temporal storm","Dimensional fracture","Reality blackout","Momentum storm","Reality reconstruction","Temporal loop"]
+const RANKS := ["D","C","B","A","S","SS","SSS"]
+var field:=preload("res://scripts/kinetic_field.gd").new()
+var stability := 100.0
+var recovery_delay := 0.0
+var anomaly_rng := RandomNumberGenerator.new()
+var field_center := Vector2.ZERO
+var style_points := 0
+var best_rank := 0
+var style_hits := 0
+var style_left := 0.0
+var recent_hits: Array[String] = []
+var style_name := ""
 var next_anomaly := 24.0
 var anomaly_left := 0.0
 var anomaly := ""
@@ -86,9 +99,18 @@ func _ready() -> void:
 	distortion.hide()
 	player.forecast=forecast
 	player.level_id=level_id
+	player.step_sound=["step_metal","step_metal","step_metal","step_dirt","step_stone","step_metal","step_stone","step_stone"][realm]
 	add_child(player)
 	player.position=Vector2(62,FLOOR-17)
 	player.struck.connect(_strike)
+	player.landing_impact.connect(func(speed): shake=maxf(shake,clampf(speed/2200,.12,.32)))
+	player.perfect_dodge.connect(func(_origin):
+		style_hit("Perfect dodge")
+		for enemy in enemies:
+			if is_instance_valid(enemy) and enemy.position.distance_to(player.position)<250:
+				enemy.slow_time=maxf(enemy.slow_time,.45))
+	field.room=self
+	add_child(field)
 	player.fallen.connect(_on_fallen)
 	player.changed.connect(func(): hits+=1; shake=.15; hud_changed.emit())
 	add_child(camera)
@@ -98,10 +120,11 @@ func _ready() -> void:
 	camera.limit_top=0
 	camera.limit_right=length
 	camera.limit_bottom=360
+	anomaly_rng.seed=seed_value^0x54ad
+	next_anomaly=anomaly_rng.randf_range(20,32)
 	if not resume_state.is_empty(): restore(resume_state)
 	else: store_checkpoint()
 	update_exit()
-	next_anomaly=random.randf_range(20,32)
 	Sound.track("factory" if realm in [1,5] else "explore")
 
 func rect_body(rect: Rect2, parent: Node2D, moving: bool = false) -> PhysicsBody2D:
@@ -239,15 +262,22 @@ func update_exit() -> void:
 
 func burst(at: Vector2) -> void:
 	traces.append({"pos":at,"time":.32})
-	shake=.12
+	shake=maxf(shake,.12)
 
 func _strike(origin: Vector2, facing: Vector2, damage: int) -> void:
+	field.break_cell(origin+facing*22,36 if facing!=Vector2.ZERO else player.reach)
+
 	for enemy in enemies:
 		if not is_instance_valid(enemy) or enemy.dying: continue
 		var diff:=enemy.position-origin
 		if diff.length()<player.reach+(14 if enemy.boss else 0) and (diff.normalized().dot(facing)>-.15 or diff.length()<22):
-			enemy.take_hit(damage,facing)
+			var push:=facing if facing!=Vector2.ZERO else origin.direction_to(enemy.position)
+			enemy.take_hit(damage,push)
+			style_hit("Ground slam" if facing==Vector2.ZERO else ("Air slash" if not player.is_on_floor() else "Strike"))
+			if facing!=Vector2.ZERO: player.performed("strike")
+			player.impact_hold=.10 if enemy.dying else (.075 if damage>=4 else .04)
 			burst(enemy.position)
+			shake=maxf(shake,.38 if damage>=4 else .15)
 			Sound.cue("hit")
 
 func nearest_relay() -> LawRelay:
@@ -257,12 +287,30 @@ func nearest_relay() -> LawRelay:
 		if nearest==null or relay.position.distance_squared_to(player.position)<nearest.position.distance_squared_to(player.position): nearest=relay
 	return nearest
 
+func nearby_hostile() -> bool:
+	for enemy in enemies:
+		if is_instance_valid(enemy) and not enemy.dying and enemy.position.distance_to(player.position)<150: return true
+	return false
+
 func nearby_clear(relay: LawRelay) -> bool:
 	for enemy in enemies:
 		if is_instance_valid(enemy) and not enemy.dying and enemy.position.distance_to(relay.position)<125: return false
 	return true
 
+func rift_points() -> Array[Vector2]:
+	return [Vector2(rails[0].x-114,212),Vector2(rails[2].x-114,212)]
+
 func use() -> void:
+	if anomaly_left>0 and anomaly in ["Dimensional fracture","Reality blackout"]:
+		var rifts:=rift_points()
+		for i in rifts.size():
+			if player.position.distance_to(rifts[i])<30:
+				if warp_wait<=0:
+					player.position=rifts[1-i]
+					player.momentum_time=.45
+					player.effect("blink",player.position,-player.gravity)
+					warp_wait=.65
+				return
 	if player.position.distance_to(Vector2(904,286))<29:
 		intercom.emit(["containment","foundry","inverted","depths","vault","machine","null","core"][realm])
 		return
@@ -279,13 +327,25 @@ func use() -> void:
 		return
 	if warp_wait<=0 and (player.position.distance_to(link_a)<36 or player.position.distance_to(link_b)<36):
 		var dest:=link_b if player.position.distance_to(link_a)<36 else link_a
+		player.effect("blink",player.position,-player.gravity)
 		player.position=dest
-		player.velocity=Vector2.ZERO
+		player.effect("blink",dest,player.gravity)
+		player.momentum_time=.45
 		warp_wait=1
 		Sound.cue("flip")
 		message.emit("Transit link crossed")
 		return
 	message.emit(objective())
+
+func field_hint() -> String:
+	for pad in field.pads:
+		if pad.active and player.position.distance_to(pad.at)<65:
+			return "%s  Compiler  /  Physics Theft extracts %s"%[Profile.key("compiler"),pad.law]
+	if field.property_buffer!="":
+		return "%s  Compiler  /  Cast Physics Theft to apply %s"%[Profile.key("compiler"),field.property_buffer]
+	if anomaly_left>0 and anomaly=="Gravity collapse" and player.surf_field:
+		return "Hold %s to ride the gravity field"%Profile.key("jump")
+	return ""
 
 func objective() -> String:
 	if not trial_complete() and solved()==relays.size(): return "%s   ·   Reach marker %d / %d"%[trial.capitalize(),trial_index+1,trial_points.size()]
@@ -296,7 +356,7 @@ func objective() -> String:
 
 func available(law: String) -> bool:
 	match law:
-		"Gravity flip": return level_id>=3 or lesson
+		"Gravity flip": return true
 		"Gravity left","Gravity right","Zero gravity","Gravity well": return level_id>=17
 		"Attract","Repel","Heavy cargo","Light cargo","Transfer momentum","Redirect force": return level_id>=9
 		"Low friction","Elastic surface": return level_id>=25
@@ -308,12 +368,28 @@ func cast(law: String) -> void:
 	if not available(law):
 		message.emit("Law unavailable in this chamber")
 		return
+	if law=="Physics Theft":
+		if field.transfer_property():
+			disturb(12)
+			burst(player.position)
+		return
+	if law=="Restore stability":
+		if stability>=100: message.emit("Reality is stable")
+		elif player.spend(25):
+			stability=minf(100,stability+35)
+			if anomaly!="" and anomaly_left<=0 and stability>=80:
+				anomaly=""
+				next_anomaly=anomaly_rng.randf_range(17,31)
+			message.emit("Reality stabilized")
+		else: message.emit("Restore requires 25 energy")
+		return
 	var relay:=nearest_relay()
 	var local:=relay!=null and relay.position.distance_to(player.position)<200
 	var cost:=12 if law!="Gravity flip" else 5
 	if not player.spend(cost):
 		message.emit("Compiler recharging")
 		return
+	disturb(5 if law=="Gravity flip" else 9)
 	match law:
 		"Gravity flip": player.set_gravity(Vector2.UP if player.gravity!=Vector2.UP else Vector2.DOWN)
 		"Gravity left": player.set_gravity(Vector2.LEFT)
@@ -364,7 +440,7 @@ func cast(law: String) -> void:
 func store_checkpoint() -> void:
 	var flags: Array=[]
 	for relay in relays: flags.append(relay.active)
-	Profile.checkpoint={"forecast":forecast,"id":level_id,"seed":seed_value,"at":checkpoint_x,"trial_index":trial_index,"flags":flags,"cleared":cleared.duplicate(),"elapsed":elapsed,"hits":hits,"lesson":lesson}
+	Profile.checkpoint={"forecast":forecast,"id":level_id,"seed":seed_value,"at":checkpoint_x,"trial_index":trial_index,"flags":flags,"cleared":cleared.duplicate(),"elapsed":elapsed,"hits":hits,"lesson":lesson,"stability":stability,"best_rank":best_rank,"anomaly_in":next_anomaly,"anomaly_rng":anomaly_rng.state,"anomaly":anomaly,"anomaly_left":anomaly_left,"field_center":field_center}
 	Profile.save()
 
 func restore(state: Dictionary) -> void:
@@ -381,9 +457,21 @@ func restore(state: Dictionary) -> void:
 	elapsed=float(state.get("elapsed",0))
 	hits=int(state.get("hits",0))
 	lesson=bool(state.get("lesson",false))
+	best_rank=clampi(int(state.get("best_rank",0)),0,RANKS.size()-1)
+	stability=clampf(float(state.get("stability",100)),0,100)
+	next_anomaly=float(state.get("anomaly_in",next_anomaly))
+	anomaly_rng.state=int(state.get("anomaly_rng",anomaly_rng.state))
+	anomaly=state.get("anomaly","")
+	anomaly_left=float(state.get("anomaly_left",0))
+	field_center=state.get("field_center",Vector2.ZERO)
+	if anomaly=="Reality reconstruction" and anomaly_left>0: field.reconfigure_plates(true)
 	update_exit()
 
 func _on_fallen() -> void:
+	style_left=0
+	style_points=0
+	style_hits=0
+	recent_hits.clear()
 	death_time=.70
 	died.emit()
 
@@ -453,7 +541,10 @@ func _physics_process(dt: float) -> void:
 		message.emit("Checkpoint synchronized   /   %s opens intercom"%Profile.key("use"))
 	if level_id%8==0 and player.position.x>length-420 and not boss_dead: Sound.track("fight")
 	update_anomaly(dt)
-	var follow:=clampf(player.position.x+player.facing*37,320,length-320)
+	var lead:=clampf(player.velocity.x*.22,-58,58) if Profile.settings.motion else player.facing*37
+	var zoom_target:=1.0+.025*(1-clampf(absf(player.velocity.x)/300,0,1)) if Profile.settings.motion else 1.0
+	camera.zoom=camera.zoom.lerp(Vector2.ONE*zoom_target,1-exp(-dt*5))
+	var follow:=clampf(player.position.x+lead,320,length-320)
 	camera.position=Vector2(roundf(lerpf(camera.position.x,follow,1-exp(-dt*7))),180)
 	camera.offset=Vector2(sin(clock*110),cos(clock*95))*shake*12 if Profile.settings.motion else Vector2.ZERO
 	sky.scroll=camera.position.x-320
@@ -461,34 +552,92 @@ func _physics_process(dt: float) -> void:
 	queue_redraw()
 	hud_changed.emit()
 
+func disturb(cost: float) -> void:
+	stability=maxf(0,stability-cost)
+	recovery_delay=2.5
+
+func style_rank() -> int:
+	return mini(style_points/220,RANKS.size()-1)
+
+func style_hit(move: String) -> void:
+	if move=="Stolen law":
+		var key:="field_research_%d"%realm
+		if not Profile.secrets.has(key):
+			Profile.points+=1
+			Profile.discover(key)
+			message.emit("Field research verified   /   +1 research point")
+	var old_rank:=style_rank()
+	style_hits+=1
+	style_name=move
+	style_left=4.0
+	if move not in recent_hits: style_points+=125+25*recent_hits.size()
+	recent_hits.push_back(move)
+	if recent_hits.size()>3: recent_hits.pop_front()
+	best_rank=maxi(best_rank,style_rank())
+	if style_rank()>old_rank: player.energy=minf(100,player.energy+6)
+
+func in_time_field(at: Vector2) -> bool:
+	return absf(at.x-field_center.x)<124
+
 func update_anomaly(dt: float) -> void:
-	if level_id<=8: return
+	style_left=maxf(0,style_left-dt)
+	if style_left<=0:
+		style_hits=0
+		style_points=0
+		recent_hits.clear()
+	recovery_delay=maxf(0,recovery_delay-dt)
+	if recovery_delay<=0: stability=minf(100,stability+dt*1.4)
+	player.surf_field=false
 	if anomaly_left>0:
-		anomaly_left-=dt
+		anomaly_left=maxf(0,anomaly_left-dt)
+		if anomaly=="Gravity collapse":
+			player.surf_field=in_time_field(player.position)
+		if anomaly=="Magnetic surge":
+			for enemy in enemies:
+				if is_instance_valid(enemy) and not enemy.dying and not enemy.boss and in_time_field(enemy.position):
+					enemy.velocity+=enemy.position.direction_to(field_center)*dt*170
+					enemy.stun=maxf(enemy.stun,dt*2)
+		if anomaly=="Temporal storm":
+			for enemy in enemies:
+				if is_instance_valid(enemy) and in_time_field(enemy.position):
+					enemy.slow_time=maxf(enemy.slow_time,dt*2)
 		if anomaly_left<=0:
-			player.gravity_factor=1
-			player.grip=1
-			for relay in relays: relay.polarity=1
+			player.surf_field=false
+			if anomaly=="Reality reconstruction": field.reconfigure_plates(false)
 			anomaly=""
 			message.emit("Local laws restored")
 		return
-	next_anomaly-=dt
-	if next_anomaly<=2 and anomaly=="":
-		anomaly=["Low gravity","Field reversal","Machinery stasis","Friction loss"][random.randi_range(0,3)]
+	# The introductory realms only storm when the player deliberately strains the field.
+	if level_id<=8 and stability>70 and anomaly=="": return
+	next_anomaly-=dt*(1+(100-stability)/55.0) if anomaly=="" else dt
+	if anomaly=="" and next_anomaly<=3:
+		anomaly=ANOMALIES[anomaly_rng.randi_range(0,ANOMALIES.size()-1)]
+		field_center=player.position
+		next_anomaly=3
 		Sound.cue("alarm")
-		message.emit("Anomaly incoming   /   "+anomaly)
-	if next_anomaly<=0:
-		anomaly_left=3.6
-		next_anomaly=random.randf_range(20,36)
-		match anomaly:
-			"Low gravity": player.gravity_factor=.42
-			"Field reversal":
-				for relay in relays: relay.polarity=-1
-			"Machinery stasis": machine_freeze=3.6
-			"Friction loss": player.grip=.35
+		message.emit("Field warning   /   "+anomaly)
+	elif next_anomaly<=0:
+		anomaly_left=5.0
+		if anomaly=="Reality reconstruction": field.reconfigure_plates(true)
+		next_anomaly=anomaly_rng.randf_range(17,31)
+		message.emit(anomaly)
 
 func _draw() -> void:
 	draw_trial()
+	if anomaly_left>0 and anomaly in ["Dimensional fracture","Reality blackout"]:
+		if anomaly=="Reality blackout": draw_rect(Rect2(0,0,length,360),Color(.02,.04,.08,.38))
+		for rift in rift_points():
+			draw_arc(rift,13,clock*2,clock*2+5.8,24,Color("#d7bcfa"),2)
+			draw_string(FONT,rift-Vector2(48,19),Profile.key("use")+"  CROSS",HORIZONTAL_ALIGNMENT_CENTER,96,9,Color.WHITE)
+	if anomaly!="":
+		var color:=Color("#aba2fc") if anomaly=="Temporal storm" else Color("#96e8d6")
+		for edge in [-124,124]:
+			for y in range(46,294,20):
+				draw_line(Vector2(field_center.x+edge,y),Vector2(field_center.x+edge,y+6),Color(color,.45))
+		for i in 15:
+			var x:=field_center.x-120+i*17
+			var y:=fposmod(i*57-clock*(25 if anomaly_left>0 else 5),245)+40
+			draw_line(Vector2(x,y),Vector2(x+3,y-6),color)
 	if not boost_claimed:
 		draw_circle(Vector2(1224,276),7,Color("#438873"))
 		draw_line(Vector2(1220,276),Vector2(1228,276),Color.WHITE,2)
