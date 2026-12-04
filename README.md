@@ -7,8 +7,8 @@ The [game design document](gdd.md) covers the cast, rules, recruitment routes, e
 ## Features
 
 - **Eight-Realm Campaign (64 Chambers)**: Progress through *Containment Facility*, *Circuit Foundry*, *Inverted Sector*, *Hollow Depths*, *Forgotten Vault*, *Machine Dominion*, *Null Dimension*, and *Singularity* across `standard`, `press`, `swim`, `flight`, and `timer` trials. Every eighth chamber culminates in a realm guardian encounter. See the [Campaign Atlas](CAMPAIGN.md) for the full chamber list.
-- **Reality Compiler (17 Laws)**: Unlock and cast local physics manipulations — including `Gravity flip`, directional gravity, `Zero gravity`, `Gravity well`, `Attract`, `Repel`, cargo mass shifts, friction/elasticity tweaks, `Freeze`, `Rewind`, `Slow field`, and `Phase shift` — via the Compiler overlay (`Tab`) or direct hotkeys.
-- **Subject Vault & Research Upgrades**: Recruit seven playable subjects through their crew accounts, including the Lamplighter and Ferryman, and invest research points into four upgrade branches (*Reinforced shell*, *Field extension*, *Energy recovery*, and *Temporal lattice*).
+- **Reality Compiler**: Unlock and cast local physics manipulations — including `Gravity flip`, directional gravity, `Zero gravity`, `Gravity well`, `Attract`, `Repel`, cargo mass shifts, friction/elasticity tweaks, `Freeze`, `Rewind`, `Slow field`, and `Phase shift` — via the Compiler overlay (`Tab`) or direct hotkeys.
+- **Subject Vault & Research Upgrades**: Recruit seven playable subjects through their crew accounts, including the Lamplighter and Ferryman, and invest research points into six upgrades, including early triple jump and a third orbital shard.
 - **Checkpoint Intercom & Three Endings**: Midway checkpoints persist room seed, position, and relay state, and host branching transmissions powered by **Godot Dialogue Manager 4.2.0** (`story/intercom.dialogue`). Completing Chamber 64 unlocks three endings: *Restoration*, *Liberation*, and *Singularity*.
 - **Crew stories**: Open the log from Field Operations or the Subject Vault. Seven linked accounts span a gravity-reversal platformer, single-player 2v2 tactics, a circuit puzzle, a keyed maze, a timed pursuit, a witness investigation and a guardian challenge. A first clear makes the guest selectable and awards two research. The Ronin starts unlocked.
 - **Guardian difficulty**: Later realms add leading fire and telegraphed echo blasts. Assist reduces the attack tier.
@@ -16,6 +16,18 @@ The [game design document](gdd.md) covers the cast, rules, recruitment routes, e
   - **Night Freight** is an isometric rescue mission accessible from the Fracture Map or Field Operations. Restore the grid to extend two bridges, collect the engineer at the bay, and escort them across the freight lane to the lift. Move with your directional bindings and interact at each stop. The first extraction earns two research points.
   - **Canopy Pursuit**: Four-directional movement and dash while activating three numbered signals in order and evading two hunter droids (the second leads ahead of your motion).
   - **Guardian Dossiers**: Eight replayable arena duels. Fight as your selected subject or pilot the **Warden shell**, using timed parries and `Down` + Strike heavy blows (20 energy, 5 damage) to interrupt guardian windups.
+
+### Field experiments
+
+Dash twice to redirect in midair, or cancel a strike with a dash. Hold toward a wall and press Up to run up it briefly. Keep steering in the direction of travel to carry speed from a slide jump, dash, or portal crossing.
+
+On a raised ledge, open the Compiler near a glowing plate and select **Physics Theft**. The plate goes dark. Cast again to transfer the property to your orbiting metal, or hold Down to apply it to your suit. Elastic shards ricochet twice. Inverted shards curve upward. The first infused projectile hit per realm earns a research point.
+
+Hold Magnet to recall spent metal within range. Parrying a bolt catches it when an orbit slot is free. Charged cells explode when struck and can ignite neighboring cells. Vary successful attacks within four seconds to climb the style ranks and recover energy.
+
+Casting and throwing lower **Reality Stability**. Stability recovers between experiments, or the Compiler can restore 35 points for 25 energy before capacitor discounts. A field warning marks the affected area three seconds in advance. Hold Jump inside a gravity collapse to ride it, lead a shot through a magnetic surge, or fight slowed sentries inside a temporal storm.
+
+Extraction reports show the room seed and your highest style rank. Enter a friend's seed in the same chamber briefing, or select **Replay seed** on the report.
 
 ### Night Freight artwork
 
@@ -44,9 +56,12 @@ Keyboard bindings can be customized in **Settings → Controls**. Prompts adapt 
 | Action | Keyboard (Default) | Gamepad (Default) |
 | --- | --- | --- |
 | Move / steer in water or flight | `A` / `D`, `W` / `S` | Left Stick / D-Pad |
-| Jump | `Space` | `A` |
-| Dash | `Shift` | `RB` |
+| Jump / jump again in mid-air | `Space` | `A` |
+| Directional dash (hold Down on the ground to slide) | `Shift` | `RB` |
 | Strike / heavy blow (`Down` + Strike) | `J` (`S` + `J`) | `X` (`Down` + `X`) |
+| Double throw (walk near loose metal to capture two shards) | `U` | `L3` |
+| Grapple an amber hook (hold and release) | `H` | `RT` |
+| Airborne ground slam | `S` + `J` | Down + `X` |
 | Parry | `L` | `R3` |
 | Activate relay, portal, link, or intercom | `E` | `Y` |
 | Invert gravity | `G` | `LB` |
