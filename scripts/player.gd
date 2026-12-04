@@ -42,6 +42,7 @@ var landed := 0.0
 var ledge_latched := false
 const FX := preload("res://scripts/action_effect.gd")
 var dash_chain := 0
+var absorb_attack: Callable
 var catch_projectile: Callable
 var attack_buffer := 0.0
 var combo_window := 0.0
@@ -152,6 +153,7 @@ func hurt(source: Vector2, amount: int = 1) -> void:
 		energy = minf(100,energy+14)
 		return
 	effect("spark",global_position,source.direction_to(global_position),Color("#ff987e"))
+	if absorb_attack.is_valid() and absorb_attack.call(source,amount): return
 	health -= amount
 	damage_flash=.075
 	hit_time = 1.35 if Profile.settings.assist else .95
@@ -211,7 +213,7 @@ func _physics_process(dt: float) -> void:
 	buffer=maxf(0,buffer-dt)
 	grace = .12 if was_grounded else maxf(0,grace-dt)
 	if was_grounded: air_jumps=2 if level_id>=17 or Profile.upgrades.has("spring") else 1
-	if Input.is_action_just_pressed("attack"):
+	if Input.is_action_just_pressed("attack") and not (Profile.gamepad and Input.is_action_pressed("special")):
 		if not was_grounded and Input.is_action_pressed("down") and medium=="":
 			slamming=true
 			grapple_anchor=Vector2.ZERO
@@ -219,7 +221,7 @@ func _physics_process(dt: float) -> void:
 		else: begin_attack()
 	if Input.is_action_just_pressed("parry") and spend(7): parry_time=.28
 	if dash_wait<=0: dash_chain=0
-	if Input.is_action_just_pressed("dash") and dash_chain<2 and spend(12):
+	if Input.is_action_just_pressed("dash") and not (Profile.gamepad and Input.is_action_pressed("special")) and dash_chain<2 and spend(12):
 		dash_chain+=1
 		attack_buffer=0
 		attack_time=0
@@ -334,7 +336,9 @@ func _physics_process(dt: float) -> void:
 		strike_arc.frame=clampi(int((.30-attack_time)*29),0,6)
 	if attack_time < .20 and not strike_sent:
 		strike_sent=true
-		struck.emit(global_position,tangent*facing,5 if power_strike else (combo))
+		var strike_dir:=tangent*facing
+		if Input.is_action_pressed("up"): strike_dir=(strike_dir*.45-gravity).normalized()
+		struck.emit(global_position,strike_dir,5 if power_strike else combo)
 		if power_strike: velocity+=tangent*facing*94
 	combo_window=maxf(0,combo_window-dt)
 	attack_buffer=maxf(0,attack_buffer-dt)

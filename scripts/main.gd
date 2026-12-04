@@ -28,6 +28,7 @@ var result: Dictionary={}
 var settings_tab:=0
 var settings_return:="title"
 var splash_time:=.9
+var support_index:=-1
 var selected_level:=1
 var replay_seed: int = -1
 var crew_log: CrewLog
@@ -147,10 +148,11 @@ func world_map() -> void:
 		var p:Vector2=MAP_POS[i]+Vector2(10,71)
 		var b:=ui.button("%02d"%(i+1),p.x-14,p.y-9,29,19,realm_card.bind(i),i==latest,i>latest)
 		b.tooltip_text=Campaign.REALMS[i]
+	ui.button("Combat lab",505,282,112,22,combat_lab)
 	ui.button("Night freight",269,284,124,22,begin_freight)
 	ui.label("NEXT SIGNAL",20,268,125,16,9,UI.ACCENT)
 	ui.label(Campaign.REALMS[latest],20,285,312,26,19)
-	ui.label("Research points   %d"%Profile.points,397,283,220,26,13,UI.AMBER)
+	ui.label("Research points   %d"%Profile.points,395,264,220,20,13,UI.AMBER)
 	ui.button("Open realm",20,319,119,26,realm_card.bind(latest),true)
 	ui.button("Subjects",147,319,91,26,func(): subjects(false))
 	ui.button("Research",247,319,94,26,research)
@@ -210,10 +212,12 @@ func transit(id: int,resume: bool) -> void:
 	ui.box(28,217,582,2,UI.ACCENT)
 	splash_time=.65
 
-func enter_level(id: int,resume: bool=false) -> void:
+func enter_level(id: int,resume: bool=false,training: bool=false) -> void:
 	dispose_world()
 	backdrop.visible=false
 	world=Chamber.new()
+	world.sandbox=training
+	world.support_index=(1 if Profile.subject==0 else 0) if training and support_index<0 else support_index
 	world.process_mode=Node.PROCESS_MODE_PAUSABLE
 	world.setup(id,Profile.checkpoint if resume and Profile.checkpoint.get("id",0)==id else {})
 	var forecast: int
@@ -222,7 +226,8 @@ func enter_level(id: int,resume: bool=false) -> void:
 		world.seed_value=replay_seed
 		world.random.seed=replay_seed
 	replay_seed=-1
-	if seeded: forecast=world.seed_value%4
+	if training: forecast=0
+	elif seeded: forecast=world.seed_value%4
 	elif not world.resume_state.is_empty():
 		forecast=clampi(int(world.resume_state.get("forecast",0)),0,3)
 	else:
@@ -232,12 +237,15 @@ func enter_level(id: int,resume: bool=false) -> void:
 	ShiftWeather.install(world,forecast)
 	world.message.connect(notify_player)
 	world.intercom.connect(transmission)
-	world.extracted.connect(finish_level)
+	if training: world.extracted.connect(func(_id,_seconds,_hits): world_map())
+	else: world.extracted.connect(finish_level)
 	world.compiler_requested.connect(compiler)
 	world.died.connect(func(): notify_player("Signal lost   /   restoring checkpoint"))
 	add_child(world)
 	show_hud()
-	if id==1: notify_player("EULER   /   %s and %s move. %s jumps. Reach the power relay."%[Profile.key("left"),Profile.key("right"),Profile.key("jump")])
+	if training: notify_player("Training   /   Q special   V cycle   C assist   Down + C ultimate   Esc exits")
+	elif id==5: notify_player("Hyper Beam   /   Hold %s until charged and release toward a sentry."%Profile.key("special"))
+	elif id==1: notify_player("EULER   /   %s and %s move. %s jumps. Reach the power relay."%[Profile.key("left"),Profile.key("right"),Profile.key("jump")])
 
 func show_hud() -> void:
 	get_tree().paused=false
@@ -329,7 +337,7 @@ func pause_menu() -> void:
 	ui.focus_first()
 
 func retry() -> void:
-	enter_level(world.level_id,true)
+	enter_level(world.level_id,not world.sandbox,world.sandbox)
 
 func compiler() -> void:
 	if not is_instance_valid(world) or mode!="play": return
@@ -491,8 +499,8 @@ func settings() -> void:
 	ui.button("Audio & display",21,71,144,25,change_tab.bind(0),settings_tab==0)
 	ui.button("Controls",177,71,102,25,change_tab.bind(1),settings_tab==1)
 	if settings_tab==0:
-		for i in 3:
-			var key: String=["master","music","sfx"][i]
+		for i in 4:
+			var key: String=["master","music","sfx","announcer"][i]
 			var y:=112+39*i
 			ui.label(key.capitalize(),23,y,114,26,14)
 			var slider:=HSlider.new()
@@ -513,7 +521,7 @@ func settings() -> void:
 		for action: String in Profile.KEYS:
 			var column:=i%3
 			var row:=int(i/3)
-			ui.button("%s   ·   %s"%[action.capitalize(),OS.get_keycode_string(int(Profile.bindings[action]) as Key)],21+column*202,108+row*30,193,24,rebind.bind(action))
+			ui.button("%s   ·   %s"%[action.capitalize(),OS.get_keycode_string(int(Profile.bindings[action]) as Key)],21+column*202,102+row*27,193,24,rebind.bind(action))
 			i+=1
 	ui.button("Back",21,313,95,27,settings_back)
 	ui.button("Restore defaults",464,313,154,27,defaults)
@@ -685,10 +693,30 @@ func duel_brief(index: int) -> void:
 	ui.button("Back",398,297,96,30,operations)
 	ui.focus_first()
 
+func combat_lab() -> void:
+	page("combat_lab",1)
+	ui.header("FIELD SIMULATION","Combat laboratory")
+	ui.label("Hold %s to charge Hyper Beam. Release into the guardian’s red sightline to clash. Time one parry at the gold marker."%Profile.key("special"),24,84,582,62,16,UI.PAPER,true)
+	ui.label("Cycle specials with %s. Hold Down while cycling to select an ultimate. Use %s for an assist or Down + assist for Overdrive."%[Profile.key("cycle_special"),Profile.key("assist_call")],24,156,582,55,14,UI.DIM,true)
+	ui.label("Training grants all combat moves and a practice partner. Your campaign save stays at its last checkpoint.",24,218,580,44,13,UI.ACCENT,true)
+	ui.button("Start simulation",24,285,152,30,func(): enter_level(32,false,true),true)
+	ui.button("Choose support",186,285,146,30,support_menu)
+	ui.button("Back to map",344,285,139,30,world_map)
+	ui.focus_first()
+
+func support_menu() -> void:
+	page("support",1)
+	ui.header("CREW ROSTER","Supporting fighter")
+	for i in Campaign.ACTORS.size():
+		ui.button(Campaign.SUBJECTS[i],24+(i%2)*297,84+int(i/2)*42,280,32,func(): support_index=i; combat_lab(),i==support_index,not Profile.can_select(i) or i==Profile.subject)
+	ui.button("Back",24,289,100,28,combat_lab)
+	ui.focus_first()
+
 func begin_duel(index: int,pilot: bool=false) -> void:
 	page("duel",index)
 	ui.clear()
 	var duel:=GuardianDuel.new()
+	duel.support_index=support_index
 	duel.realm=index
 	duel.pilot_guardian=pilot
 	ShiftWeather.install(duel,Profile.next_forecast("duel_%d"%index))

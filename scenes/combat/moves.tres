@@ -1,0 +1,19 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/move_catalog.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+moves = Array[Dictionary]([{"name": "Hyper Beam", "level": 5, "cost": 24, "cooldown": 1.3, "damage": 4},
+{"name": "Dimensional Slash", "level": 6, "cost": 12, "cooldown": 0.7, "damage": 2},
+{"name": "Reality Shield", "level": 7, "cost": 18, "cooldown": 4, "damage": 3},
+{"name": "Orbital Barrage", "level": 8, "cost": 21, "cooldown": 2.1, "damage": 2},
+{"name": "Chain Lightning", "level": 10, "cost": 22, "cooldown": 2, "damage": 3},
+{"name": "Orbital Strike", "level": 11, "cost": 25, "cooldown": 2.4, "damage": 5},
+{"name": "Singularity Bomb", "level": 12, "cost": 25, "cooldown": 3, "damage": 4},
+{"name": "Gravity Slam", "level": 13, "cost": 18, "cooldown": 1.6, "damage": 3},
+{"name": "Magnetic Railgun", "level": 14, "cost": 18, "cooldown": 1.7, "damage": 5},
+{"name": "Portal Cannon", "level": 17, "cost": 19, "cooldown": 1.8, "damage": 3},
+{"name": "Plasma Rain", "level": 18, "cost": 26, "cooldown": 2.5, "damage": 2},
+{"name": "Temporal Bomb", "level": 21, "cost": 24, "cooldown": 3, "damage": 2},
+{"name": "Reality Implosion", "level": 24, "cost": 30, "cooldown": 3.4, "damage": 6}])

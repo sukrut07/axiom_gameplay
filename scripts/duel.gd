@@ -1,5 +1,7 @@
 class_name GuardianDuel
 extends Node2D
+var support_index:=-1
+var combat=preload("res://scenes/combat/combat_stage.tscn").instantiate()
 var forecast := 0
 signal completed(won: bool)
 var realm:=0
@@ -79,6 +81,12 @@ func _ready() -> void:
 			flash=.24
 			Sound.cue("hit"))
 	fighter.perfect_dodge.connect(func(_origin): rival.slow_time=maxf(rival.slow_time,.45))
+	combat.actor=fighter
+	combat.foes.append(rival)
+	combat.level=11+realm*4
+	combat.arena=true
+	combat.partner=support_index
+	add_child(combat)
 	rival.destroyed.connect(func(_at): finish(true))
 	fighter.fallen.connect(func(): finish(false))
 	var display:=Node2D.new()

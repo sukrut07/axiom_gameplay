@@ -1,5 +1,8 @@
 class_name Chamber
 extends Node2D
+var sandbox:=false
+var support_index:=-1
+var combat=preload("res://scenes/combat/combat_stage.tscn").instantiate()
 var forecast := 0
 signal hud_changed
 signal message(text: String)
@@ -111,6 +114,13 @@ func _ready() -> void:
 				enemy.slow_time=maxf(enemy.slow_time,.45))
 	field.room=self
 	add_child(field)
+	combat.actor=player
+	combat.foes=enemies
+	combat.level=level_id
+	combat.training=sandbox
+	combat.partner=support_index
+	combat.scored.connect(style_hit)
+	add_child(combat)
 	player.fallen.connect(_on_fallen)
 	player.changed.connect(func(): hits+=1; shake=.15; hud_changed.emit())
 	add_child(camera)
@@ -355,6 +365,7 @@ func objective() -> String:
 	return "Reach extraction   ·   %s  Enter"%Profile.key("use")
 
 func available(law: String) -> bool:
+	if sandbox: return true
 	match law:
 		"Gravity flip": return true
 		"Gravity left","Gravity right","Zero gravity","Gravity well": return level_id>=17
@@ -438,6 +449,7 @@ func cast(law: String) -> void:
 	message.emit(law)
 
 func store_checkpoint() -> void:
+	if sandbox: return
 	var flags: Array=[]
 	for relay in relays: flags.append(relay.active)
 	Profile.checkpoint={"forecast":forecast,"id":level_id,"seed":seed_value,"at":checkpoint_x,"trial_index":trial_index,"flags":flags,"cleared":cleared.duplicate(),"elapsed":elapsed,"hits":hits,"lesson":lesson,"stability":stability,"best_rank":best_rank,"anomaly_in":next_anomaly,"anomaly_rng":anomaly_rng.state,"anomaly":anomaly,"anomaly_left":anomaly_left,"field_center":field_center}
@@ -529,7 +541,7 @@ func _physics_process(dt: float) -> void:
 	if player.phase_time<=0:
 		for h in hazards:
 			if h.grow(5).has_point(player.position) and h.position.y<FLOOR and sin(clock*2.4)>-.1: player.hurt(h.get_center())
-	if player.position.distance_to(memory_at)<30 and not Profile.logs.has(str(level_id)):
+	if not sandbox and player.position.distance_to(memory_at)<30 and not Profile.logs.has(str(level_id)):
 		Profile.record_log(level_id)
 		Sound.cue("pickup")
 		message.emit(Campaign.level(level_id).log)
@@ -560,7 +572,7 @@ func style_rank() -> int:
 	return mini(style_points/220,RANKS.size()-1)
 
 func style_hit(move: String) -> void:
-	if move=="Stolen law":
+	if move=="Stolen law" and not sandbox:
 		var key:="field_research_%d"%realm
 		if not Profile.secrets.has(key):
 			Profile.points+=1

@@ -1,5 +1,11 @@
 class_name Sentinel
 extends CharacterBody2D
+signal impacted
+signal bounced(normal: Vector2)
+var stagger:=0.0
+var launch_left:=0.0
+var bounces_left:=0
+var bounce_count:=0
 signal destroyed(at: Vector2)
 var target: Subject
 var art := ActorArt.new()
@@ -55,13 +61,21 @@ func _ready() -> void:
 func take_hit(amount: int, push: Vector2) -> void:
 	if dying: return
 	hp-=amount
+	stagger=minf(160,stagger+amount*8)
+	impacted.emit()
 	var hit_pause:=.10 if hp<=0 else (.075 if amount>=4 else .04)
 	art.self_modulate=Color(2.5,2.5,2.5)
 	art.create_tween().tween_property(art,"self_modulate",Color.WHITE,.085)
 	impact_hold=hit_pause
 	preload("res://scripts/action_effect.gd").spawn(get_parent(),global_position,"slam" if hp<=0 else "spark",push,Color("#ffd58b"))
 	stun=.18
-	velocity+=push*(160 if amount>=4 else 70)
+	var force:=(80+amount*18+stagger)*(0.64 if boss else 1.0)
+	var direction:=push.normalized()
+	if target and amount>=3 and absf(direction.dot(target.gravity))<.2:
+		direction=(direction-target.gravity*.36).normalized()
+	velocity=(velocity+direction*force).limit_length(425)
+	launch_left=.24 if boss else .45
+	bounces_left=1 if amount>=2 else 0
 	if amount>=4 and windup:
 		windup=false
 		cooldown=.85
@@ -119,7 +133,9 @@ func _physics_process(dt: float) -> void:
 			var caught:=target.parry_time>0 and target.catch_projectile.is_valid() and bool(target.catch_projectile.call(shot_origin))
 			if not caught: target.hurt(shot_origin)
 			shot_life=0
-	if rush_time>0:
+	if launch_left>0:
+		launch_left-=dt
+	elif rush_time>0:
 		rush_time-=dt
 		velocity.x=rush_dir*240
 		if distance<39: target.hurt(position)
@@ -169,7 +185,19 @@ func _physics_process(dt: float) -> void:
 	if distance<270: facing=1 if offset_to_target.x>=0 else -1
 	art.flip_h=facing<0
 	velocity.y=minf(velocity.y+dt*650,350)
+	var incoming:=velocity
 	move_and_slide()
+	if launch_left>0 and bounces_left>0:
+		for i in get_slide_collision_count():
+			var normal:=get_slide_collision(i).get_normal()
+			if incoming.dot(normal)<-105:
+				bounces_left-=1
+				bounce_count+=1
+				velocity=incoming.bounce(normal)*.7
+				launch_left=minf(.24,launch_left+.1)
+				bounced.emit(normal)
+				target.effect("spark",position,normal,Color("#ffce8f"))
+				break
 	if position.y>390: position=home
 	queue_redraw()
 
